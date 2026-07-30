@@ -1,21 +1,23 @@
 [project]
-name = "senscritique_mcp"
+name = "senscritique-mcp"
 version = "0.1.0"
-description = "Senscritique Mcp for Python projects"
+description = "MCP server exposing SensCritique to AI agents"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
 authors = [
     { name = "baptiste.bonnaudet", email = "baptiste.bonnaudet@gmail.com" },
 ]
-keywords = []
+keywords = ["mcp", "senscritique", "movies", "tv", "books"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
-    "google-cloud-logging>=3.16.1",
+    # 2.0 is where the server API lives at mcp.server.mcpserver.
+    "mcp>=2.0",
     "python-json-logger>=3.1",
+    "senscritique>=0.1",
 ]
 
 [project.urls]
@@ -23,7 +25,10 @@ Homepage = "https://github.com/"
 Repository = "https://github.com/"
 
 [project.scripts]
-senscritique_mcp = "senscritique_mcp.__main__:main"
+senscritique-mcp = "senscritique_mcp.__main__:main"
+
+[tool.uv.sources]
+senscritique = { path = "../senscritique-python-library", editable = true }
 
 [build-system]
 requires = ["hatchling"]
@@ -37,7 +42,6 @@ dev = [
     "mypy>=2.3.0",
     "pytest>=8.3",
     "pytest-cov>=6.0",
-    "requests-mock>=1.12",
     "ruff>=0.16.0",
 ]
 

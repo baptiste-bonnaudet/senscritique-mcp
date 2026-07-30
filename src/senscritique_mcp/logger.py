@@ -1,20 +1,20 @@
-"""Structured logging setup.
+"""Structured logging, on stderr only.
 
-Emits JSON logs locally and uses Google Cloud's structured log handler when a
-``GOOGLE_PROJECT_ID`` is configured.
+Under the stdio transport, stdout carries the MCP wire protocol: a single stray
+line printed there corrupts the session. Every handler here is therefore bound
+to stderr, and nothing in this package may ever ``print()``.
 """
 
 from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime
-from sys import stdout
+from sys import stderr, stdout
 from typing import Any
 
-from google.cloud.logging_v2.handlers import StructuredLogHandler
 from pythonjsonlogger.json import JsonFormatter
 
-from .config import GOOGLE_PROJECT_ID, LOG_LEVEL
+from .config import LOG_LEVEL
 
 
 class CustomJsonFormatter(JsonFormatter):
@@ -35,22 +35,34 @@ class CustomJsonFormatter(JsonFormatter):
             log_record["level"] = record.levelname
 
 
+def redirect_stdout_handlers_to_stderr() -> None:
+    """Rebind every stdout stream handler in the process onto stderr.
+
+    The ``senscritique`` library configures its own loggers on stdout at import
+    time, which would interleave JSON log lines with MCP frames. Call this once
+    at startup, after the library has been imported.
+    """
+    manager = logging.Logger.manager
+    loggers: list[logging.Logger] = [logging.getLogger()]
+    loggers.extend(
+        item for item in manager.loggerDict.values() if isinstance(item, logging.Logger)
+    )
+    for logger in loggers:
+        for handler in logger.handlers:
+            if isinstance(handler, logging.StreamHandler) and handler.stream is stdout:
+                handler.setStream(stderr)
+
+
 def build_logger(name: str) -> logging.Logger:
-    """Return a configured logger named ``name``."""
+    """Return a configured logger named ``name``, writing to stderr."""
     logger = logging.getLogger(name)
     logger.setLevel(LOG_LEVEL)
 
-    if GOOGLE_PROJECT_ID is not None:
-        handler: logging.Handler = StructuredLogHandler(  # type: ignore[no-untyped-call]
-            project_id=GOOGLE_PROJECT_ID,
-            stream=stdout,
-        )
-    else:
-        handler = logging.StreamHandler(stdout)
+    if not logger.handlers:
+        handler = logging.StreamHandler(stderr)
         handler.setFormatter(
             CustomJsonFormatter("%(timestamp)s %(level)s %(name)s %(message)s")
         )
-
-    handler.setLevel(LOG_LEVEL)
-    logger.addHandler(handler)
+        handler.setLevel(LOG_LEVEL)
+        logger.addHandler(handler)
     return logger
