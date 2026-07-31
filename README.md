@@ -3,9 +3,12 @@
 An MCP server that puts [SensCritique](https://www.senscritique.com) in front of
 an AI agent. It wraps the [`senscritique`](../senscritique-python-library)
 Python library and exposes a curated, agent-shaped surface: eleven tools, eight
-prompts, and one escape hatch for everything else.
+prompts, and one escape hatch for everything else. Credentials add a twelfth
+tool; arming writes adds four more on top of that, for sixteen tools plus the
+escape hatch when everything is configured.
 
-Read-only. No credentials anywhere, nothing written back to SensCritique.
+Read-only by default: no credentials needed for any of it. Credentials unlock
+personalized reads; writes stay off until the server is armed to make them.
 
 ```
 you   > what did bbo8-dev love that I haven't got to yet?
@@ -16,9 +19,8 @@ agent > senscritique_taste_comparison(other_username="bbo8-dev", universe="movie
         and you have never touched.
 ```
 
-The vocabulary it speaks is recorded in [CONTEXT.md](CONTEXT.md), and the one
-decision worth an explanation lives in
-[docs/adr/](docs/adr/0001-in-memory-cache-only.md).
+The vocabulary it speaks is recorded in [CONTEXT.md](CONTEXT.md), and the
+decisions worth an explanation live in [docs/adr/](docs/adr/).
 
 ## Install
 
@@ -71,7 +73,7 @@ Every tool is prefixed `senscritique_`. Listings return trimmed JSON carrying
 the work id, title, year, universe, the site's average rating and a
 senscritique.com link, never a full API dump.
 
-| Tool | What it answers |
+| Tool | What it does |
 | --- | --- |
 | `senscritique_search` | Find works by title, optionally in one universe. |
 | `senscritique_work` | One work's page: rating, synopsis, genres, creators. `detail="full"` adds cast, rating histogram, streaming, seasons. |
@@ -83,12 +85,19 @@ senscritique.com link, never a full API dump.
 | `senscritique_taste_profile` | The genres and people a user is drawn to and put off by, built in resumable batches from the works they rated highest and lowest. |
 | `senscritique_discoveries` | What the people in a profile have worked on that the user has neither rated nor wishlisted. |
 | `senscritique_browse` | The catalogue without a query: top chart, top 10s, a genre, releases, what is streaming, plus the genre and provider id listings. |
-| `senscritique_roulette` | The site's own random draw, by mood and quality bucket. |
-| `senscritique_call` | The escape hatch: lists, polls, people, franchises, release calendars. Call it with no arguments to get the catalogue of operations. |
+| `senscritique_roulette` | The site's own random draw, by mood and quality bucket. With credentials it also draws from your wishlist and what the site recommends you, and `hide_finished` drops what you already finished. |
+| `senscritique_call` | The escape hatch: lists, polls, people, franchises, release calendars. With credentials it also reaches `versus` (a head-to-head against another user) and `my_list_items` (the cheap unhydrated view of a list you authored). Call it with no arguments to get the catalogue of operations. |
+| `senscritique_account` | Which account the server is authenticated as, and whether writes are armed. Appears once credentials are configured. |
+| `senscritique_rate` | Sets a work's rating, 1 to 10, or clears it. Rating a work also marks it finished; clearing the rating does not unmark it. Appears only once writes are armed. |
+| `senscritique_set_status` | Adds or removes finished, wishlist, in-progress or recommended on a work. Appears only once writes are armed. |
+| `senscritique_set_finished_date` | Sets the date a finished work was completed. SensCritique reads the date in Europe/Paris time. Appears only once writes are armed. |
+| `senscritique_like_person` | Likes or unlikes a person: a director, actor, studio or label. Appears only once writes are armed. |
 
 Universes are `movie`, `tv-show` and `book`. Collection statuses are
 `finished`, `wishlist`, `in-progress`, `recommended`, `rated`, `to-buy` and
-`recent`, mapped onto the API's own names internally.
+`recent`, mapped onto the API's own names internally. `senscritique_set_status`
+only sets the four writable ones; `rated` has its own tool, `senscritique_rate`,
+and `to-buy` and `recent` are read-only filters with no write to make.
 
 ## Prompts
 
@@ -158,6 +167,41 @@ all. See [.env.example](.env.example).
 | `SENSCRITIQUE_MAX_COLLECTION_ITEMS` | `1500` | The ceiling on how much of a collection one crawl reads. |
 | `SENSCRITIQUE_RATE_LIMIT` | library default (2.5) | Seconds between requests. Lower it only if you know what you are doing. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`. |
+| `SENSCRITIQUE_EMAIL` | none | Together with `SENSCRITIQUE_PASSWORD`, logs the server in as this account. Needed for the auth-gated reads and, once armed, the writes. |
+| `SENSCRITIQUE_PASSWORD` | none | The password for `SENSCRITIQUE_EMAIL`. Kept in memory only: never logged, never written to disk. |
+| `SENSCRITIQUE_TOKEN` | none | A pre-obtained session token, for installs that would rather not put a password in a client config file. Wins over `SENSCRITIQUE_EMAIL`/`SENSCRITIQUE_PASSWORD` when both are set, since it is the narrower credential. |
+| `SENSCRITIQUE_ENABLE_WRITES` | `false` | Registers the write tools on top of the auth-gated reads. Needs credentials too: set without them, the server logs a warning and registers nothing. |
+
+## Writes
+
+Credentials alone add `senscritique_account`, which reports which account the
+server is authenticated as. Credentials plus `SENSCRITIQUE_ENABLE_WRITES=true`
+additionally arm four write tools: `senscritique_rate`, `senscritique_set_status`,
+`senscritique_set_finished_date` and `senscritique_like_person`. Unarmed, none
+of those four exist on the server at all, an agent cannot call what it cannot
+see (see [ADR 0003](docs/adr/0003-writes-are-opt-in.md)).
+
+They act on the account the server is authenticated as, never on the Default
+User: the Default User only supplies a username to read with, and cannot
+receive a write. `senscritique_account` says which account that is.
+
+What a write can change: a work's rating, its finished, wishlist, in-progress
+or recommended status, the date it was finished, and whether a person is
+liked. Nothing else, no reviews, no shouts, no lists, no follows. See
+[ROADMAP.md](ROADMAP.md) for the full list of what stays out and why.
+
+Two quirks worth knowing before you rate something:
+
+- Rating a work also marks it finished. Clearing the rating does not unmark
+  it; that needs `senscritique_set_status(work, "finished", value=False)`.
+- `senscritique_set_finished_date` reads its date in Europe/Paris time, not
+  UTC, so the date can read back one calendar day earlier when you check it in
+  UTC.
+
+Every successful collection write drops the cached reads for that account: a
+collection page, a summary or a taste profile fetched a moment earlier is now
+stale, and the next read for that account costs a real request again. Liking a
+person drops nothing, since nothing this server caches is built from likes.
 
 ## Speed and politeness
 

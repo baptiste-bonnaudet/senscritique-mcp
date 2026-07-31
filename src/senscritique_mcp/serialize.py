@@ -22,6 +22,7 @@ from senscritique import (
     DiscoveryPick,
     Genre,
     ListItem,
+    ListItemMinimal,
     ListSearchHit,
     ListSummary,
     PollSearchHit,
@@ -33,6 +34,7 @@ from senscritique import (
     UserCollectionItem,
     UserProfile,
     UserSearchHit,
+    Versus,
     WorkDetails,
     WorkSummary,
 )
@@ -397,10 +399,67 @@ def _discovery_pick(pick: DiscoveryPick | None) -> dict[str, Any] | None:
 
 
 def discovery(result: Discovery) -> dict[str, Any]:
-    """The roulette's two public slots."""
+    """The roulette's slots: two public, two that need credentials.
+
+    ``from_wishlist`` and ``recommended`` stay absent without a session, and
+    ``from_wishlist`` additionally needs a non-empty wishlist. What exactly
+    SensCritique puts in ``recommended`` was never verified, so it keeps the
+    API's own word rather than a friendlier one this server would be guessing
+    at.
+    """
     return compact(
         {
             "fresh": _discovery_pick(result.fresh),
             "popular": _discovery_pick(result.popular),
+            "from_wishlist": _discovery_pick(result.wished),
+            "recommended": _discovery_pick(result.recommended),
+        }
+    )
+
+
+def versus(result: Versus) -> dict[str, Any]:
+    """A head-to-head taste comparison against the server's authenticated account.
+
+    The six slots are deliberately not run through :func:`compact`. Every one
+    of them is always present in the answer, and an empty one is a real result:
+    "you agree on nothing" has to be distinguishable from "this server did not
+    report that slot". Only the identity fields, which can genuinely be absent,
+    are compacted.
+    """
+    # library field -> agent-facing slot name
+    slots = {
+        "perfect_match": result.perfect_match,
+        "disagreements": result.difference,
+        "they_like": result.they_like,
+        "their_wishlist": result.wishes,
+        "only_you": result.alone,
+        "only_them": result.solo,
+    }
+    payload = compact(
+        {
+            "username": result.username,
+            "name": result.name,
+            "url": absolute_url(f"membre/{result.username}"),
+        }
+    )
+    payload |= {
+        name: [work_summary(work) for work in works] for name, works in slots.items()
+    }
+    payload["note"] = (
+        "Only perfect_match has verified population semantics; the other five "
+        "slots (disagreements, they_like, their_wishlist, only_you, only_them) "
+        "are unverified."
+    )
+    return payload
+
+
+def list_item_minimal(item: ListItemMinimal) -> dict[str, Any]:
+    """One entry of the author-only, unhydrated list view."""
+    return compact(
+        {
+            "id": item.id,
+            "position": item.position,
+            "title": item.title,
+            "name": item.name,
         }
     )

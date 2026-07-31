@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from senscritique_mcp.server import build_server
+from senscritique_mcp.server import INSTRUCTIONS, build_server
 
 
 @pytest.mark.anyio
@@ -66,3 +66,31 @@ async def test_known_tools_expose_their_documented_parameters() -> None:
             continue
         properties: dict[str, Any] = tools[name].input_schema["properties"]
         assert expected <= properties.keys()
+
+
+def test_instructions_describe_the_three_credential_states() -> None:
+    """The read-only, credentialed-reads and armed-writes states are all named.
+
+    This string is in every agent's context on every session, so it also has
+    to stay short: a handful of lines, not a wall of text.
+    """
+    assert "read-only" in INSTRUCTIONS.lower()
+    assert "SENSCRITIQUE_ENABLE_WRITES" in INSTRUCTIONS
+    assert "Default User" in INSTRUCTIONS
+    assert "\u2014" not in INSTRUCTIONS  # em dash
+    assert "\u2013" not in INSTRUCTIONS  # en dash
+    # The opening paragraph is the part this package rewrote; keep it short,
+    # since the whole string sits in every agent's context on every session.
+    opening_paragraph = INSTRUCTIONS.split("\n\n", 1)[0]
+    assert len(opening_paragraph.splitlines()) <= 6
+
+
+@pytest.mark.anyio
+async def test_roulette_exposes_hide_finished() -> None:
+    server = build_server()
+    tools = {tool.name: tool for tool in await server.list_tools()}
+
+    properties: dict[str, Any] = tools["senscritique_roulette"].input_schema[
+        "properties"
+    ]
+    assert "hide_finished" in properties

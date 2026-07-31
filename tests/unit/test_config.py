@@ -127,3 +127,95 @@ def test_rate_limit_interval_is_none_on_garbage(
 ) -> None:
     monkeypatch.setenv("SENSCRITIQUE_RATE_LIMIT", "fast")
     assert config.rate_limit_interval() is None
+
+
+def test_credentials_is_none_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert config.credentials() is None
+
+
+def test_credentials_is_none_when_only_email_is_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_EMAIL", "person@example.com")
+    assert config.credentials() is None
+
+
+def test_credentials_is_none_when_only_password_is_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_PASSWORD", "hunter2")
+    assert config.credentials() is None
+
+
+def test_credentials_is_none_when_email_is_blank(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_EMAIL", "   ")
+    monkeypatch.setenv("SENSCRITIQUE_PASSWORD", "hunter2")
+    assert config.credentials() is None
+
+
+def test_credentials_returns_the_stripped_pair(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_EMAIL", "  person@example.com  ")
+    monkeypatch.setenv("SENSCRITIQUE_PASSWORD", "  hunter2  ")
+    assert config.credentials() == ("person@example.com", "hunter2")
+
+
+def test_session_token_is_none_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert config.session_token() is None
+
+
+def test_session_token_is_none_when_blank(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_TOKEN", "   ")
+    assert config.session_token() is None
+
+
+def test_session_token_returns_the_stripped_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_TOKEN", "  abc123  ")
+    assert config.session_token() == "abc123"
+
+
+def test_auth_configured_is_false_with_nothing_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert config.auth_configured() is False
+
+
+def test_auth_configured_is_true_with_only_a_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_TOKEN", "abc123")
+    assert config.auth_configured() is True
+
+
+def test_auth_configured_is_true_with_only_email_and_password(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_EMAIL", "person@example.com")
+    monkeypatch.setenv("SENSCRITIQUE_PASSWORD", "hunter2")
+    assert config.auth_configured() is True
+
+
+def test_auth_configured_is_false_with_email_but_no_password(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_EMAIL", "person@example.com")
+    assert config.auth_configured() is False
+
+
+def test_writes_enabled_is_false_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert config.writes_enabled() is False
+
+
+def test_writes_enabled_is_true_when_truthy(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_ENABLE_WRITES", "true")
+    assert config.writes_enabled() is True
+
+
+def test_writes_enabled_is_false_on_garbage(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SENSCRITIQUE_ENABLE_WRITES", "nope")
+    assert config.writes_enabled() is False

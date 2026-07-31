@@ -21,3 +21,13 @@ def clear_cache() -> Iterator[None]:
     CACHE.clear()
     yield
     CACHE.clear()
+
+
+@pytest.fixture(autouse=True)
+def clear_auth_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep a developer's own .env or shell from making the suite pass or
+    fail by accident: no test should run against real credentials."""
+    monkeypatch.delenv("SENSCRITIQUE_EMAIL", raising=False)
+    monkeypatch.delenv("SENSCRITIQUE_PASSWORD", raising=False)
+    monkeypatch.delenv("SENSCRITIQUE_TOKEN", raising=False)
+    monkeypatch.delenv("SENSCRITIQUE_ENABLE_WRITES", raising=False)

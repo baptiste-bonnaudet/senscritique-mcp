@@ -17,8 +17,10 @@ from senscritique import (
 from senscritique_mcp.server import build_server
 
 from .fakes import (
+    FakeAuthClient,
     FakeClient,
     call_tool,
+    install_fake_auth_client,
     install_fake_client,
     make_discovery,
     make_genre,
@@ -33,6 +35,13 @@ from .fakes import (
 @pytest.fixture
 def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
     return install_fake_client(monkeypatch, "senscritique_mcp.tools.browse.get_client")
+
+
+@pytest.fixture
+def fake_auth(monkeypatch: pytest.MonkeyPatch) -> FakeAuthClient:
+    return install_fake_auth_client(
+        monkeypatch, "senscritique_mcp.tools.browse.authenticated_client"
+    )
 
 
 @pytest.fixture
@@ -244,3 +253,37 @@ async def test_roulette_unknown_quality_fails(
 ) -> None:
     with pytest.raises(ToolError, match="unknown quality"):
         await call_tool(server, "senscritique_roulette", quality="awesome")
+
+
+@pytest.mark.anyio
+async def test_roulette_hide_finished_false_does_not_touch_the_authenticated_client(
+    server: MCPServer[None], fake: FakeClient
+) -> None:
+    """The unauthenticated path stays exactly as before: only get_client is used."""
+    fake.discover_result = make_discovery()
+
+    await call_tool(server, "senscritique_roulette", hide_finished=False)
+
+    assert fake.calls_named("discover_products")
+    call = fake.calls_named("discover_products")[0]
+    assert "hide_seen" not in call.kwargs
+
+
+@pytest.mark.anyio
+async def test_roulette_hide_finished_needs_a_session(
+    server: MCPServer[None], fake: FakeClient
+) -> None:
+    with pytest.raises(ToolError, match="no credentials configured"):
+        await call_tool(server, "senscritique_roulette", hide_finished=True)
+
+
+@pytest.mark.anyio
+async def test_roulette_hide_finished_calls_the_authenticated_client_with_hide_seen(
+    server: MCPServer[None], fake_auth: FakeAuthClient
+) -> None:
+    fake_auth.discover_result = make_discovery()
+
+    await call_tool(server, "senscritique_roulette", hide_finished=True)
+
+    call = fake_auth.calls_named("discover_products")[0]
+    assert call.kwargs["hide_seen"] is True

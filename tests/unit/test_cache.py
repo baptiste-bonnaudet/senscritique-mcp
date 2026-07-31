@@ -118,3 +118,63 @@ def test_reading_a_key_protects_it_from_eviction() -> None:
     assert store.get("b") is None
     assert store.get("a") == 1
     assert store.get("c") == 3
+
+
+def test_invalidate_user_drops_every_key_naming_that_user() -> None:
+    store = TTLCache()
+    store.set("collection|bbo8|movie|DONE|~|~|~|~", "a")
+    store.set("collection_summary|bbo8|movie|WISH|~|~", "b")
+    store.set("taste_profile|bbo8|movie|10|10", "c")
+    store.set("taste-comparison|bbo8|other|movie|DONE|15", "d")
+
+    dropped = store.invalidate_user("bbo8")
+
+    assert dropped == 4
+    assert store.get("collection|bbo8|movie|DONE|~|~|~|~") is None
+    assert store.get("collection_summary|bbo8|movie|WISH|~|~") is None
+    assert store.get("taste_profile|bbo8|movie|10|10") is None
+    assert store.get("taste-comparison|bbo8|other|movie|DONE|15") is None
+
+
+def test_invalidate_user_matches_the_second_party_of_a_comparison() -> None:
+    store = TTLCache()
+    store.set("taste-comparison|other|bbo8|movie|DONE|15", "d")
+
+    assert store.invalidate_user("bbo8") == 1
+
+
+def test_invalidate_user_is_case_and_whitespace_insensitive() -> None:
+    store = TTLCache()
+    store.set("collection|bbo8|movie|DONE|~|~|~|~", "a")
+
+    assert store.invalidate_user("  BBO8  ") == 1
+
+
+def test_invalidate_user_leaves_unrelated_keys_alone() -> None:
+    store = TTLCache()
+    store.set("collection|bbo8|movie|DONE|~|~|~|~", "a")
+    store.set("collection|someoneelse|movie|DONE|~|~|~|~", "b")
+
+    dropped = store.invalidate_user("bbo8")
+
+    assert dropped == 1
+    assert store.get("collection|someoneelse|movie|DONE|~|~|~|~") == "b"
+
+
+def test_invalidate_user_never_touches_work_details() -> None:
+    store = TTLCache()
+    store.set("work_details|451178", "a")
+    store.set("collection|bbo8|movie|DONE|~|~|~|~", "b")
+
+    dropped = store.invalidate_user("bbo8")
+
+    assert dropped == 1
+    assert store.get("work_details|451178") == "a"
+
+
+def test_invalidate_user_of_an_absent_user_drops_nothing() -> None:
+    store = TTLCache()
+    store.set("collection|bbo8|movie|DONE|~|~|~|~", "a")
+
+    assert store.invalidate_user("nobody") == 0
+    assert store.get("collection|bbo8|movie|DONE|~|~|~|~") == "a"

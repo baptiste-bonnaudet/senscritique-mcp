@@ -10,7 +10,7 @@ from mcp.server.mcpserver import MCPServer
 
 from . import __version__
 from .client import close_client
-from .config import default_username
+from .config import auth_configured, default_username, writes_enabled
 from .logger import build_logger, redirect_stdout_handlers_to_stderr
 from .prompts import register_prompts
 from .tools import register_tools
@@ -18,8 +18,12 @@ from .tools import register_tools
 logger = build_logger(__name__)
 
 INSTRUCTIONS = """\
-Read-only access to SensCritique (senscritique.com), a French catalogue of
-films, TV shows and books where users rate and review what they finish.
+SensCritique (senscritique.com) is a French catalogue of films, TV shows and
+books where users rate and review what they finish. This server is read-only
+by default. Configuring credentials (SENSCRITIQUE_EMAIL/PASSWORD or
+SENSCRITIQUE_TOKEN) unlocks personalized reads, such as versus and
+my_list_items. Also setting SENSCRITIQUE_ENABLE_WRITES registers write tools,
+which act on that authenticated account, not on the server's Default User.
 
 Vocabulary this server speaks:
 - universe: movie, tv-show, book (one universe per call).
@@ -45,7 +49,11 @@ async def _lifespan(server: MCPServer[None]) -> AsyncIterator[None]:
     """Hold the SensCritique client open for the life of the session."""
     logger.info(
         "senscritique-mcp started",
-        extra={"default_user_configured": default_username() is not None},
+        extra={
+            "default_user_configured": default_username() is not None,
+            "authenticated": auth_configured(),
+            "writes_enabled": writes_enabled(),
+        },
     )
     try:
         yield None

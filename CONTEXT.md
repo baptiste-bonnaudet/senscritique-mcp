@@ -108,9 +108,23 @@ The computed relationship between two users' collections in one universe:
 shared works, rating disagreements, and one-sided loves.
 _Avoid_: Overlap, duel, match
 
+**Account**:
+The authenticated identity the server writes as: the credentials configured in
+the environment, resolved once via login or a session token. Distinct from the
+Default User, which only supplies a username for reads and cannot receive a
+write.
+_Avoid_: Profile, session, logged-in user
+
+**Write Access**:
+Whether the server may call a mutation at all. Off unless
+`SENSCRITIQUE_ENABLE_WRITES` is set and an Account is configured; when off, the
+write tools are not registered, not merely refused.
+_Avoid_: Write mode, admin mode, unlocked
+
 **Default User**:
 The username a personal install configures so that "my collection" needs no
 argument. Any user-scoped tool accepts an explicit username that overrides it.
+Distinct from the Account, which is who the server writes as.
 _Avoid_: Me, owner, account holder
 
 **Detail Tier**:

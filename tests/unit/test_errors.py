@@ -8,9 +8,14 @@ from typing import Any
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from senscritique.errors import (
+    AuthenticationError,
+    EmailNotValidatedError,
     GraphQLError,
+    InvalidCredentialsError,
     ParseError,
+    PermissionDeniedError,
     RateLimitedError,
+    SessionExpiredError,
     TransportError,
     UserNotFoundError,
 )
@@ -64,6 +69,31 @@ def test_classify_unknown_exception_is_internal() -> None:
     assert classify(RuntimeError("unexpected")) == ("internal", "RuntimeError")
 
 
+def test_classify_email_not_validated() -> None:
+    exc = EmailNotValidatedError("blocked")
+    assert classify(exc) == ("email_not_validated", "EmailNotValidatedError")
+
+
+def test_classify_session_expired() -> None:
+    exc = SessionExpiredError("expired")
+    assert classify(exc) == ("auth_expired", "SessionExpiredError")
+
+
+def test_classify_invalid_credentials() -> None:
+    exc = InvalidCredentialsError("rejected")
+    assert classify(exc) == ("auth_failed", "InvalidCredentialsError")
+
+
+def test_classify_authentication_error_base_is_auth_required() -> None:
+    exc = AuthenticationError("no active session: call login() first")
+    assert classify(exc) == ("auth_required", "AuthenticationError")
+
+
+def test_classify_permission_denied() -> None:
+    exc = PermissionDeniedError("refused", errors=[])
+    assert classify(exc) == ("permission_denied", "PermissionDeniedError")
+
+
 def test_as_tool_error_carries_kind_and_exception_name() -> None:
     exc = as_tool_error(UserNotFoundError("nobody"))
     assert isinstance(exc, ToolError)
@@ -99,6 +129,37 @@ def test_as_tool_error_graphql_error() -> None:
 def test_as_tool_error_falls_back_to_str_of_exception() -> None:
     exc = as_tool_error(ToolFailure("unknown universe 'podcast'"))
     assert str(exc) == "[invalid_request/ToolFailure] unknown universe 'podcast'"
+
+
+def test_as_tool_error_email_not_validated_message() -> None:
+    exc = as_tool_error(EmailNotValidatedError("blocked"))
+    assert "email address is not validated" in str(exc)
+    assert str(exc).startswith("[email_not_validated/EmailNotValidatedError]")
+
+
+def test_as_tool_error_session_expired_message() -> None:
+    exc = as_tool_error(SessionExpiredError("expired"))
+    assert "session expired or was rejected" in str(exc)
+    assert str(exc).startswith("[auth_expired/SessionExpiredError]")
+
+
+def test_as_tool_error_invalid_credentials_message() -> None:
+    exc = as_tool_error(InvalidCredentialsError("rejected"))
+    assert "rejected the configured credentials" in str(exc)
+    assert str(exc).startswith("[auth_failed/InvalidCredentialsError]")
+
+
+def test_as_tool_error_authentication_error_keeps_str_of_exception() -> None:
+    exc = as_tool_error(AuthenticationError("no active session: call login() first"))
+    assert str(exc) == (
+        "[auth_required/AuthenticationError] no active session: call login() first"
+    )
+
+
+def test_as_tool_error_permission_denied_message() -> None:
+    exc = as_tool_error(PermissionDeniedError("refused", errors=[]))
+    assert "refuses the minimal item view" in str(exc)
+    assert str(exc).startswith("[permission_denied/PermissionDeniedError]")
 
 
 @pytest.mark.anyio

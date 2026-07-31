@@ -2,10 +2,13 @@
 
 Project context for coding agents working in this repository.
 
-An MCP server that exposes the read-only
+An MCP server that exposes the
 [`senscritique`](../senscritique-python-library) library to AI agents over
-stdio. Eleven `senscritique_`-prefixed tools, eight prompts, one dispatcher
-escape hatch.
+stdio: read-only by default, with optional credentialed reads and opt-in
+writes. Eleven `senscritique_`-prefixed tools, eight prompts, one dispatcher
+escape hatch, with no configuration at all. Credentials add a twelfth tool;
+arming writes adds four more, for sixteen tools plus the escape hatch
+(seventeen total) when everything is configured.
 
 ## Context documents (read before significant work)
 
@@ -13,7 +16,8 @@ escape hatch.
   every string an agent reads. Never "product", never "seen" or "watched" (a
   book is finished, not seen).
 - `docs/adr/`: decisions that are hard to reverse and surprising without the
-  reasoning. Currently one, on caching.
+  reasoning. Currently three: caching, the taste profile, and why writes are
+  opt-in.
 - `ROADMAP.md`: what this server knowingly does not do, and why.
 
 ## Non-negotiable rules
@@ -36,6 +40,15 @@ escape hatch.
   partial answers.
 - Bad arguments raise `ToolFailure` listing the valid values, never a silent
   fallback.
+- Writes stay off unless `SENSCRITIQUE_ENABLE_WRITES` is truthy and
+  credentials (`SENSCRITIQUE_EMAIL`/`SENSCRITIQUE_PASSWORD` or
+  `SENSCRITIQUE_TOKEN`) are configured; the write tools are not registered at
+  all otherwise, an agent cannot call what it cannot see (see
+  [ADR 0003](docs/adr/0003-writes-are-opt-in.md)).
+- No credential or token is ever logged, and none is ever written to disk.
+- `tools/account.py` is the only module that changes anything on
+  SensCritique; every other tool module stays read-only.
+- A successful write invalidates the cache for the account it touched.
 
 ## Stack
 

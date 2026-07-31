@@ -15,7 +15,7 @@ from senscritique import (
     Universe,
 )
 
-from ..client import get_client
+from ..client import authenticated_client, get_client
 from ..crawl import take
 from ..errors import ToolFailure, guard
 from ..serialize import compact, work_summary
@@ -340,8 +340,10 @@ def register(server: MCPServer[None]) -> None:
         description=(
             "Spin SensCritique's own roulette. Returns two public picks: a "
             "fresh release and a popular work, steered by mood and quality "
-            "bucket. The wish and recommendation slots need a logged-in "
-            "session and are always absent. Pass exclude_ids to re-roll "
+            "bucket. The wish and recommendation slots populate when the "
+            "server has credentials configured (the wishlist slot also "
+            "needs a non-empty wishlist); hide_finished drops works the "
+            "account already marked finished. Pass exclude_ids to re-roll "
             "without works already offered."
         ),
         structured_output=False,
@@ -367,15 +369,34 @@ def register(server: MCPServer[None]) -> None:
                 )
             ),
         ] = None,
+        hide_finished: Annotated[
+            bool,
+            Field(
+                description=(
+                    "Drop works the authenticated account already marked "
+                    "finished. Needs server credentials."
+                )
+            ),
+        ] = False,
     ) -> dict[str, Any]:
-        client = get_client()
         target = resolve_universe(universe)
-        result = await client.discover_products(
-            target,
-            mood=_resolve_choice(mood, _MOODS, "mood"),
-            type=_resolve_choice(quality, _QUALITIES, "quality"),
-            excluded_ids=exclude_ids,
-        )
+        if hide_finished:
+            auth_client = await authenticated_client()
+            result = await auth_client.discover_products(
+                target,
+                mood=_resolve_choice(mood, _MOODS, "mood"),
+                type=_resolve_choice(quality, _QUALITIES, "quality"),
+                excluded_ids=exclude_ids,
+                hide_seen=True,
+            )
+        else:
+            client = get_client()
+            result = await client.discover_products(
+                target,
+                mood=_resolve_choice(mood, _MOODS, "mood"),
+                type=_resolve_choice(quality, _QUALITIES, "quality"),
+                excluded_ids=exclude_ids,
+            )
         return {"universe": universe_label(target)} | serialize_discovery(result)
 
 

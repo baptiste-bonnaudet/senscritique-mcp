@@ -17,7 +17,7 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
 from .. import serialize
-from ..client import get_client
+from ..client import authenticated_client, get_client
 from ..crawl import take
 from ..errors import ToolFailure, guard
 from ..vocabulary import resolve_universe
@@ -279,6 +279,21 @@ async def _releases_by_day(p: dict[str, Any]) -> dict[str, Any]:
     return _listing(items, offset, has_more, serialize.work_summary)
 
 
+async def _versus(p: dict[str, Any]) -> dict[str, Any]:
+    client = await authenticated_client()
+    result = await client.versus(p["username"], resolve_universe(p["universe"]))
+    return serialize.versus(result)
+
+
+async def _my_list_items(p: dict[str, Any]) -> dict[str, Any]:
+    client = await authenticated_client()
+    items = await client.list_items_minimal(p["list_id"])
+    return {
+        "count": len(items),
+        "items": [serialize.list_item_minimal(i) for i in items],
+    }
+
+
 # -- the whitelist --------------------------------------------------------
 
 _ID_PARAM: Final = "The numeric id, or the senscritique.com URL, of the {thing}."
@@ -510,6 +525,42 @@ WHITELIST: Final[tuple[Operation, ...]] = (
             _OFFSET_PARAM,
         ),
         _releases_by_day,
+    ),
+    Operation(
+        "versus",
+        "Compare the server's authenticated account's tastes against another "
+        "user's, not the Default User's. Needs server credentials (fails "
+        "with auth_not_configured otherwise); only the perfect_match slot "
+        "has verified population semantics, the other five are unverified.",
+        (
+            ParamSpec("username", "string", True, "The other user to compare against."),
+            ParamSpec(
+                "universe",
+                "string",
+                False,
+                f"{_UNIVERSE_DESCRIPTION} Defaults to movie.",
+                None,
+            ),
+        ),
+        _versus,
+    ),
+    Operation(
+        "my_list_items",
+        "Read a list's items in the cheap, unhydrated view: id and position "
+        "only, no work details. Author-only: it works only on lists the "
+        "authenticated account created and refuses any other, even a public "
+        "one. Needs server credentials. For a hydrated view of any public "
+        "list, use the list_items operation instead.",
+        (
+            ParamSpec(
+                "list_id",
+                "id",
+                True,
+                "The numeric id, or the senscritique.com URL, of a list the "
+                "authenticated account authored.",
+            ),
+        ),
+        _my_list_items,
     ),
 )
 

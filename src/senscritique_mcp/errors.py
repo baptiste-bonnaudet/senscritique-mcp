@@ -14,10 +14,15 @@ from typing import Any, Final
 
 from mcp.server.mcpserver.exceptions import ToolError
 from senscritique.errors import (
+    AuthenticationError,
+    EmailNotValidatedError,
     GraphQLError,
+    InvalidCredentialsError,
     ParseError,
+    PermissionDeniedError,
     RateLimitedError,
     SensCritiqueError,
+    SessionExpiredError,
     TransportError,
     UserNotFoundError,
 )
@@ -60,6 +65,18 @@ def classify(exc: BaseException) -> tuple[str, str]:
             return "not_found", name
         case ParseError() | GraphQLError():
             return "bad_shape", name
+        # The three concrete auth errors subclass AuthenticationError, so they
+        # have to be matched before it.
+        case EmailNotValidatedError():
+            return "email_not_validated", name
+        case SessionExpiredError():
+            return "auth_expired", name
+        case InvalidCredentialsError():
+            return "auth_failed", name
+        case AuthenticationError():
+            return "auth_required", name
+        case PermissionDeniedError():
+            return "permission_denied", name
         case ValueError():
             # coerce_universe() and extract_numeric_id() reject bad input.
             return "invalid_request", name
@@ -83,6 +100,26 @@ def message_for(exc: BaseException) -> str:
             return "Not found on SensCritique (unknown id?)."
         case GraphQLError():
             return f"SensCritique rejected the query: {exc}"
+        case EmailNotValidatedError():
+            return (
+                "The SensCritique account's email address is not validated, "
+                "and every write is refused until it is. Validate it from "
+                "the confirmation mail, then retry."
+            )
+        case SessionExpiredError():
+            return (
+                "The SensCritique session expired or was rejected. With an "
+                "email and password configured the server re-logs in by "
+                "itself; with only SENSCRITIQUE_TOKEN it cannot, so refresh "
+                "the token."
+            )
+        case InvalidCredentialsError():
+            return "SensCritique rejected the configured credentials."
+        case PermissionDeniedError():
+            return (
+                "This needs to be your own list: SensCritique refuses the "
+                "minimal item view of a list you did not author."
+            )
         case _:
             return str(exc)
 

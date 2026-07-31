@@ -90,6 +90,23 @@ class TTLCache:
         self._locks.pop(key, None)
         return value
 
+    def invalidate_user(self, username: str) -> int:
+        """Drop every entry derived from ``username``'s collection.
+
+        Returns how many entries went. Every cache key that depends on a user
+        carries the lowercased username as one of its ``|`` separated parts
+        (``collection``, ``collection_summary``, ``taste_profile``,
+        ``taste-comparison``), so an exact part match is precise: it never
+        drops an unrelated key, and it catches a comparison where the user is
+        the second party. ``work_details|<id>`` entries are untouched, since a
+        write does not change a work's page; the lock dict is untouched too.
+        """
+        target = username.strip().lower()
+        stale = [key for key in self._entries if target in key.split("|")]
+        for key in stale:
+            del self._entries[key]
+        return len(stale)
+
     def clear(self) -> None:
         """Forget everything. Used by tests, and harmless in production."""
         self._entries.clear()

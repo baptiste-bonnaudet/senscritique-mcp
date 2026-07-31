@@ -23,6 +23,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from senscritique import (
+    AuthenticatedUser,
     CastMember,
     CollectionAction,
     ContactDetails,
@@ -32,9 +33,11 @@ from senscritique import (
     DiscoveryPick,
     Genre,
     ListItem,
+    ListItemMinimal,
     ListSummary,
     PollSummary,
     Review,
+    Session,
     ShoutSummary,
     StreamingProvider,
     TopChartEntry,
@@ -42,6 +45,7 @@ from senscritique import (
     UserCollectionItem,
     UserProfile,
     UserStats,
+    Versus,
     WorkDetails,
     WorkSummary,
 )
@@ -323,6 +327,118 @@ def install_fake_client(monkeypatch: pytest.MonkeyPatch, *targets: str) -> FakeC
     return client
 
 
+class FakeAuthClient(FakeClient):
+    """A stand-in for ``AuthenticatedSensCritique``: adds login/session and every write.
+
+    Inherits every read ``FakeClient`` offers (``discover_products`` included,
+    which already accepts arbitrary keyword arguments such as ``hide_seen``
+    through ``*args, **kwargs``) and adds ``me``, ``versus``,
+    ``list_items_minimal``, and the thirteen write methods the authenticated
+    client exposes. Every write records through ``_record`` so a test can
+    assert on the exact library call it triggered, argument for argument.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._session: Session | None = None
+        self.me_result: AuthenticatedUser | None = None
+        self.versus_result: Versus | None = None
+        self.list_items_minimal_result: tuple[ListItemMinimal, ...] = ()
+        # mark_done/unmark_done answer with this: the library's own success flag.
+        self.done_result: bool = True
+
+    @property
+    def session(self) -> Session | None:
+        return self._session
+
+    async def login(self, email: str, password: str) -> Session:
+        self._record("login", email, password)
+        self._session = make_session()
+        return self._session
+
+    async def me(self) -> AuthenticatedUser:
+        self._record("me")
+        assert self.me_result is not None, "me_result not set"
+        return self.me_result
+
+    async def versus(self, *args: Any, **kwargs: Any) -> Versus:
+        self._record("versus", *args, **kwargs)
+        assert self.versus_result is not None, "versus_result not set"
+        return self.versus_result
+
+    async def list_items_minimal(
+        self, *args: Any, **kwargs: Any
+    ) -> tuple[ListItemMinimal, ...]:
+        self._record("list_items_minimal", *args, **kwargs)
+        return self.list_items_minimal_result
+
+    # -- writes: ratings and collection -----------------------------------
+
+    async def rate(self, *args: Any, **kwargs: Any) -> None:
+        self._record("rate", *args, **kwargs)
+
+    async def unrate(self, *args: Any, **kwargs: Any) -> None:
+        self._record("unrate", *args, **kwargs)
+
+    async def wish(self, *args: Any, **kwargs: Any) -> None:
+        self._record("wish", *args, **kwargs)
+
+    async def unwish(self, *args: Any, **kwargs: Any) -> None:
+        self._record("unwish", *args, **kwargs)
+
+    async def mark_done(self, *args: Any, **kwargs: Any) -> bool:
+        self._record("mark_done", *args, **kwargs)
+        return self.done_result
+
+    async def unmark_done(self, *args: Any, **kwargs: Any) -> bool:
+        self._record("unmark_done", *args, **kwargs)
+        return self.done_result
+
+    async def set_date_done(self, *args: Any, **kwargs: Any) -> None:
+        self._record("set_date_done", *args, **kwargs)
+
+    async def recommend(self, *args: Any, **kwargs: Any) -> None:
+        self._record("recommend", *args, **kwargs)
+
+    async def unrecommend(self, *args: Any, **kwargs: Any) -> None:
+        self._record("unrecommend", *args, **kwargs)
+
+    async def set_current(self, *args: Any, **kwargs: Any) -> None:
+        self._record("set_current", *args, **kwargs)
+
+    async def remove_current(self, *args: Any, **kwargs: Any) -> None:
+        self._record("remove_current", *args, **kwargs)
+
+    # -- writes: people -----------------------------------------------------
+
+    async def like_person(self, *args: Any, **kwargs: Any) -> None:
+        self._record("like_person", *args, **kwargs)
+
+    async def unlike_person(self, *args: Any, **kwargs: Any) -> None:
+        self._record("unlike_person", *args, **kwargs)
+
+
+def install_fake_auth_client(
+    monkeypatch: pytest.MonkeyPatch, *targets: str
+) -> FakeAuthClient:
+    """Build a ``FakeAuthClient`` and monkeypatch ``authenticated_client`` at
+    every target.
+
+    ``targets`` are dotted paths to an ``authenticated_client`` name imported
+    into a module's own namespace, for example
+    ``"senscritique_mcp.tools.account.authenticated_client"``. Patches an
+    async callable, since ``authenticated_client()`` is awaited.
+    """
+    client = FakeAuthClient()
+
+    async def _authenticated_client() -> FakeAuthClient:
+        return client
+
+    for target in targets:
+        monkeypatch.setattr(target, _authenticated_client)
+    return client
+
+
 # -- model factories ------------------------------------------------------
 #
 # One helper per model this fake hands back, with just enough defaults to be
@@ -493,3 +609,42 @@ def make_cast_member(
     url: str | None = None,
 ) -> CastMember:
     return CastMember(name=name, role=role, url=url, person_id=person_id)
+
+
+def make_session(
+    token: str = "test-token",
+    *,
+    user_id: int = 1,
+    username: str = "alice",
+    expires_at: datetime.datetime | None = None,
+) -> Session:
+    return Session(
+        token=token, user_id=user_id, username=username, expires_at=expires_at
+    )
+
+
+def make_authenticated_user(
+    username: str = "alice", **overrides: Any
+) -> AuthenticatedUser:
+    defaults: dict[str, Any] = {
+        "id": 1,
+        "username": username,
+        "display_name": username,
+        "email": f"{username}@example.com",
+        "email_validated": True,
+        "has_password": True,
+    }
+    defaults.update(overrides)
+    return AuthenticatedUser(**defaults)
+
+
+def make_versus(user_id: int = 2, username: str = "bob", **overrides: Any) -> Versus:
+    defaults: dict[str, Any] = {"user_id": user_id, "username": username}
+    defaults.update(overrides)
+    return Versus(**defaults)
+
+
+def make_list_item_minimal(id: int = 1, **overrides: Any) -> ListItemMinimal:
+    defaults: dict[str, Any] = {"id": id}
+    defaults.update(overrides)
+    return ListItemMinimal(**defaults)

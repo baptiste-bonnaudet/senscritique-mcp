@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install sync lint format typecheck test check run clean
+.PHONY: help install sync lint format typecheck test test-integration test-integration-auth check run clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -21,6 +21,12 @@ typecheck: ## Run mypy
 
 test: ## Run the unit test suite
 	uv run pytest tests/unit
+
+test-integration: ## Run the live integration tests (hits SensCritique)
+	uv run pytest tests/integration -m integration --no-cov
+
+test-integration-auth: ## Run the live authenticated read-write tests (writes to a real profile; needs SENSCRITIQUE_EMAIL/SENSCRITIQUE_PASSWORD, see .env.example)
+	uv run pytest tests/integration/test_live_auth.py -m "integration and auth" --no-cov
 
 check: lint typecheck test ## Run lint, type checks and tests
 

@@ -76,13 +76,39 @@ TTL, but a genuine cursor would need offset support in the library.
 
 ## Auth-gated operations
 
-Several operations return empty or meaningless data without a session: the
-discovery roulette's wish and recommendation slots, and the poll completion
-filters. The server exposes what exists and says so in the tool descriptions. If
-the library ever handles credentials, these become real.
+Credentials make two of these real. The discovery roulette's wish and
+recommendation slots populate once the server is authenticated (the wishlist
+slot additionally needs a non-empty wishlist), and `senscritique_roulette`
+gained a `hide_finished` argument that also needs a session.
+`senscritique_call` gained two credentialed operations for the same reason:
+`versus`, a head-to-head comparison against the server's own account, and
+`my_list_items`, the cheap unhydrated dump of a list, which only works on
+lists the authenticated account created itself.
+
+What is still meaningless regardless of credentials: the poll completion
+filters. Nothing in the write surface below touches polls.
 
 ## Writes
 
-There are none, by design. Rating a work, adding to a wishlist, and posting a
-review all need a session, and the library is read-only. A write surface would
-be a different server with a different threat model.
+Implemented, behind two gates: credentials, then `SENSCRITIQUE_ENABLE_WRITES`
+(see [ADR 0003](docs/adr/0003-writes-are-opt-in.md)). Armed, the server can set
+or clear a rating, add or remove finished, wishlist, in-progress or
+recommended on a work, set the date a work was finished, and like or unlike a
+person. That is the whole surface.
+
+Deliberately still out: reviews, shouts, lists, follows, poll answers,
+`setDoneUntil`, and roughly thirty further mutations the API exposes that the
+library does not wrap. None of those has a consumer that needs them yet; they
+stay unimplemented until one does, the same reasoning as the library's own ADR
+on the subject.
+
+Two loose ends worth knowing about:
+
+- The collection `keywords` filter is search-index backed and returns nothing
+  on a freshly created account, so it is a bad way to check that a write
+  landed. Scanning the collection works; filtering it by keyword right after
+  may not.
+- Cache invalidation after a write is per account and coarse: it drops every
+  cached read derived from that account rather than patching the one entry
+  the write actually changed. The next read for that account is a real
+  request again, even for pages the write did not touch.
