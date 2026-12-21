@@ -1,4 +1,4 @@
-"""Write tools act on the configured account, never the Default User."""
+"""Account tools (senscritique_account and the writes) act on the configured account."""
 
 from __future__ import annotations
 
@@ -272,10 +272,10 @@ def register(server: MCPServer[None]) -> None:
     ) -> dict[str, Any]:
         client, username = await _writer()
         if value:
-            await client.like_person(person)
+            await client.like_contact(person)
             change = "liked"
         else:
-            await client.unlike_person(person)
+            await client.unlike_contact(person)
             change = "unliked"
         return await _confirm(username=username, person=person, change=change)
 

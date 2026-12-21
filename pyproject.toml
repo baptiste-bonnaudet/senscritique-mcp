@@ -29,7 +29,7 @@ Repository = "https://github.com/"
 senscritique-mcp = "senscritique_mcp.__main__:main"
 
 [tool.uv.sources]
-senscritique = { git = "https://github.com/baptiste-bonnaudet/senscritique-python-library", rev = "4689534e1d9715d37abc8c90c050c6e85c00751b" }
+senscritique = { git = "https://github.com/baptiste-bonnaudet/senscritique-python-library", rev = "ddabbd7d90c8295e976f9148870ca05ffbdf68d2" }
 
 [build-system]
 requires = ["hatchling"]

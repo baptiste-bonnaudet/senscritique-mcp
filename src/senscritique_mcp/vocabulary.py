@@ -19,6 +19,10 @@ UNIVERSES: Final[dict[str, Universe]] = {
     "movie": Universe.MOVIE,
     "tv-show": Universe.TV_SHOW,
     "book": Universe.BOOK,
+    "game": Universe.GAME,
+    "comic": Universe.COMIC_BOOK,
+    "album": Universe.MUSIC_ALBUM,
+    "track": Universe.MUSIC_TRACK,
 }
 
 # Spellings an agent may reach for, folded onto the canonical ones above.
@@ -31,6 +35,13 @@ _UNIVERSE_SYNONYMS: Final[dict[str, str]] = {
     "series": "tv-show",
     "show": "tv-show",
     "books": "book",
+    "games": "game",
+    "video-game": "game",
+    "comics": "comic",
+    "comic-book": "comic",
+    "albums": "album",
+    "tracks": "track",
+    "song": "track",
 }
 
 STATUSES: Final[dict[str, CollectionAction]] = {
@@ -93,9 +104,7 @@ def universe_label(universe: Universe | str | None) -> str | None:
     """The agent-facing spelling of a universe.
 
     A universe the library does not map keeps the API's own spelling rather
-    than raising: a real profile counts the games, albums and comics its owner
-    rated, and reporting those counts is more useful than refusing to describe
-    the user at all.
+    than raising, so a universe SensCritique adds later never breaks a read.
     """
     if universe is None:
         return None

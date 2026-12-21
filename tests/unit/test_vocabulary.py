@@ -24,6 +24,13 @@ UNIVERSE_SYNONYMS = {
     "series": "tv-show",
     "show": "tv-show",
     "books": "book",
+    "games": "game",
+    "video-game": "game",
+    "comics": "comic",
+    "comic-book": "comic",
+    "albums": "album",
+    "tracks": "track",
+    "song": "track",
 }
 
 STATUS_SYNONYMS = {
@@ -114,15 +121,15 @@ def test_universe_label_accepts_the_raw_api_string() -> None:
     assert universe_label("tvShow") == "tv-show"
 
 
-def test_universe_label_passes_unmapped_universes_through() -> None:
-    """A real profile counts games and albums the library cannot read.
-
-    Refusing to label them used to raise, which took down every answer that
-    reported per-universe counts for an ordinary account.
-    """
+def test_universe_label_names_the_universes_the_library_added() -> None:
     assert universe_label("game") == "game"
-    assert universe_label("musicAlbum") == "musicAlbum"
-    assert universe_label("comicBook") == "comicBook"
+    assert universe_label("musicAlbum") == "album"
+    assert universe_label("comicBook") == "comic"
+    assert universe_label("musicTrack") == "track"
+
+
+def test_universe_label_passes_unmapped_universes_through() -> None:
+    assert universe_label("season") == "season"
 
 
 @pytest.mark.parametrize("alias", list(STATUSES))
@@ -144,3 +151,16 @@ def test_forbidden_synonyms_fold_to_finished(synonym: str) -> None:
     resolved = resolve_status(synonym)
     assert resolved == CollectionAction.DONE
     assert status_label(resolved) == "finished"
+
+
+@pytest.mark.parametrize(
+    ("alias", "member"),
+    [
+        ("game", Universe.GAME),
+        ("comic", Universe.COMIC_BOOK),
+        ("album", Universe.MUSIC_ALBUM),
+        ("track", Universe.MUSIC_TRACK),
+    ],
+)
+def test_resolve_universe_maps_the_new_universes(alias: str, member: Universe) -> None:
+    assert resolve_universe(alias) is member

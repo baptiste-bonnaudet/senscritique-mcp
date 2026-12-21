@@ -38,7 +38,8 @@ _PROFILE_PATH_NOTE = (
     "A Taste Profile, when one has been built for this person and universe, "
     "lives on disk at exactly this path: "
     "~/.senscritique/taste/<username>.<universe>.json, with the resolved "
-    "username and universe (movie, tv-show or book) filled in. That exact "
+    "username and universe (movie, tv-show, book, game, comic, album or "
+    "track) filled in. That exact "
     "path is the contract that lets a later session find the same profile "
     "again, so always read and write it there and nowhere else."
 )

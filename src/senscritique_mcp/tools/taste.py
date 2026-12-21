@@ -54,7 +54,12 @@ def register(server: MCPServer[None]) -> None:
         ] = None,
         universe: Annotated[
             str,
-            Field(description="Universe to compare: movie, tv-show or book."),
+            Field(
+                description=(
+                    "Universe to compare: movie, tv-show, book, game, comic, "
+                    "album or track."
+                )
+            ),
         ] = "movie",
         status: Annotated[
             str,

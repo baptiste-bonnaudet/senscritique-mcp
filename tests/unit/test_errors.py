@@ -201,3 +201,17 @@ def test_guard_leaves_the_wrapped_functions_signature_intact() -> None:
     wrapped = guard(fn)
 
     assert inspect.signature(wrapped) == inspect.signature(fn)
+
+
+@pytest.mark.parametrize(
+    ("exc", "kind"),
+    [
+        (SessionExpiredError("expired"), "auth_expired"),
+        (InvalidCredentialsError("bad"), "auth_failed"),
+        (EmailNotValidatedError("unvalidated"), "email_not_validated"),
+        (AuthenticationError("login needed"), "auth_required"),
+    ],
+)
+def test_auth_errors_are_not_graphql_errors(exc: Exception, kind: str) -> None:
+    assert not isinstance(exc, GraphQLError)
+    assert classify(exc)[0] == kind

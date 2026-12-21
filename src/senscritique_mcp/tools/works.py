@@ -36,7 +36,12 @@ def register(server: MCPServer[None]) -> None:
         query: Annotated[str, Field(description="Words to search for in titles.")],
         universe: Annotated[
             str | None,
-            Field(description="Restrict to one universe: movie, tv-show or book."),
+            Field(
+                description=(
+                    "Restrict to one universe: movie, tv-show, book, game, "
+                    "comic, album or track."
+                )
+            ),
         ] = None,
         limit: Annotated[
             int, Field(description="How many results to return.", ge=1, le=MAX_LIMIT)

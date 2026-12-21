@@ -402,7 +402,7 @@ async def test_like_person_likes_by_default(
 
     payload = await call_tool(server, "senscritique_like_person", person=42)
 
-    assert fake.calls_named("like_person")[0].args == (42,)
+    assert fake.calls_named("like_contact")[0].args == (42,)
     assert payload == {
         "ok": True,
         "account": "alice",
@@ -422,7 +422,7 @@ async def test_like_person_unlikes_when_value_is_false(
         server, "senscritique_like_person", person=42, value=False
     )
 
-    assert fake.calls_named("unlike_person")[0].args == (42,)
+    assert fake.calls_named("unlike_contact")[0].args == (42,)
     assert payload["change"] == "unliked"
 
 
@@ -493,11 +493,11 @@ async def test_a_blank_status_is_refused_rather_than_defaulted(
             {"work": 1, "status": "finished", "value": False},
             "unmark_done",
         ),
-        ("senscritique_like_person", {"person": 1}, "like_person"),
+        ("senscritique_like_person", {"person": 1}, "like_contact"),
         (
             "senscritique_like_person",
             {"person": 1, "value": False},
-            "unlike_person",
+            "unlike_contact",
         ),
     ],
 )

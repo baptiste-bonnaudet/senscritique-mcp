@@ -107,7 +107,8 @@ def register(server: MCPServer[None]) -> None:
             str,
             Field(
                 description=(
-                    "movie, tv-show or book. Ignored by kind='providers', "
+                    "movie, tv-show, book, game, comic, album or track. "
+                    "Ignored by kind='providers', "
                     "which is universe-independent."
                 )
             ),
@@ -351,7 +352,7 @@ def register(server: MCPServer[None]) -> None:
     @guard
     async def senscritique_roulette(
         universe: Annotated[
-            str, Field(description="movie, tv-show or book.")
+            str, Field(description="movie, tv-show, book, game, comic, album or track.")
         ] = "movie",
         mood: Annotated[
             str | None,

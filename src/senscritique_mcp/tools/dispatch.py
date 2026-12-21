@@ -28,7 +28,9 @@ DEFAULT_OFFSET: Final = 0
 MAX_OFFSET: Final = 500
 MAX_PAGE_SIZE: Final = 100
 
-_UNIVERSE_DESCRIPTION: Final = "Restrict to one universe: movie, tv-show or book."
+_UNIVERSE_DESCRIPTION: Final = (
+    "Restrict to one universe: movie, tv-show, book, game, comic, album or track."
+)
 
 
 @dataclass(frozen=True, slots=True)

@@ -1035,7 +1035,7 @@ wheels = [
 [[package]]
 name = "senscritique"
 version = "0.1.0"
-source = { git = "https://github.com/baptiste-bonnaudet/senscritique-python-library?rev=4689534e1d9715d37abc8c90c050c6e85c00751b#4689534e1d9715d37abc8c90c050c6e85c00751b" }
+source = { git = "https://github.com/baptiste-bonnaudet/senscritique-python-library?rev=ddabbd7d90c8295e976f9148870ca05ffbdf68d2#ddabbd7d90c8295e976f9148870ca05ffbdf68d2" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
@@ -1064,7 +1064,7 @@ dev = [
 requires-dist = [
     { name = "mcp", specifier = ">=2.0" },
     { name = "python-json-logger", specifier = ">=3.1" },
-    { name = "senscritique", git = "https://github.com/baptiste-bonnaudet/senscritique-python-library?rev=4689534e1d9715d37abc8c90c050c6e85c00751b" },
+    { name = "senscritique", git = "https://github.com/baptiste-bonnaudet/senscritique-python-library?rev=ddabbd7d90c8295e976f9148870ca05ffbdf68d2" },
 ]
 
 [package.metadata.requires-dev]

@@ -101,7 +101,10 @@ def register(server: MCPServer[None]) -> None:
             ),
         ] = None,
         universe: Annotated[
-            str, Field(description="One of movie, tv-show or book.")
+            str,
+            Field(
+                description="One of movie, tv-show, book, game, comic, album or track."
+            ),
         ] = "movie",
         status: Annotated[str, Field(description=_STATUS_HINT)] = "finished",
         limit: Annotated[
@@ -194,7 +197,10 @@ def register(server: MCPServer[None]) -> None:
             ),
         ] = None,
         universe: Annotated[
-            str, Field(description="One of movie, tv-show or book.")
+            str,
+            Field(
+                description="One of movie, tv-show, book, game, comic, album or track."
+            ),
         ] = "movie",
         status: Annotated[str, Field(description=_STATUS_HINT)] = "finished",
         genre_id: Annotated[int | None, Field(description=_GENRE_HINT)] = None,
