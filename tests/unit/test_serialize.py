@@ -8,6 +8,7 @@ from typing import Any
 from senscritique import (
     CastMember,
     CollectionAction,
+    ContactSummary,
     Provider,
     RatingHistogram,
     Review,
@@ -160,6 +161,28 @@ def test_work_details_grows_heavy_keys_when_full() -> None:
     assert payload["seasons"] == [{"id": 1, "title": "Season 1"}]
     assert payload["similar"] == [work_summary(_work_summary())]
     assert payload["streaming_on"] == [{"url": "https://example.com"}]
+
+
+def test_work_details_carries_director_ids_so_person_works_can_follow_them() -> None:
+    details = _work_details(
+        directed_by=(ContactSummary(id=7, name="Bong Joon-ho", url="/personne/7"),),
+        written_by=(ContactSummary(id=8, name="Han Jin-won"),),
+        produced_by=(ContactSummary(id=9, name="Kwak Sin-ae"),),
+    )
+
+    basic = work_details(details)
+    full = work_details(details, full=True)
+
+    assert basic["directed_by"] == [
+        {
+            "id": 7,
+            "name": "Bong Joon-ho",
+            "url": "https://www.senscritique.com/personne/7",
+        }
+    ]
+    assert "written_by" not in basic
+    assert full["written_by"] == [{"id": 8, "name": "Han Jin-won"}]
+    assert full["produced_by"] == [{"id": 9, "name": "Kwak Sin-ae"}]
 
 
 def test_work_details_full_omits_empty_heavy_blocks() -> None:

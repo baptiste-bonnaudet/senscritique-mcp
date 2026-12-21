@@ -18,6 +18,7 @@ from senscritique import (
     AutocompleteHit,
     ContactDetails,
     ContactSearchHit,
+    ContactSummary,
     Discovery,
     DiscoveryPick,
     Genre,
@@ -100,6 +101,13 @@ def work_summary(work: WorkSummary) -> dict[str, Any]:
     )
 
 
+def _person_ref(person: ContactSummary) -> dict[str, Any]:
+    """A credited person with the id ``senscritique_call person_works`` needs."""
+    return compact(
+        {"id": person.id, "name": person.name, "url": absolute_url(person.url)}
+    )
+
+
 def work_details(work: WorkDetails, *, full: bool = False) -> dict[str, Any]:
     """A work's detail page: essentials by default, heavy blocks on request."""
     original = work.original_title if work.original_title != work.title else None
@@ -117,6 +125,7 @@ def work_details(work: WorkDetails, *, full: bool = False) -> dict[str, Any]:
         ),
         "genres": list(work.genres),
         "creators": list(work.creators),
+        "directed_by": [_person_ref(c) for c in work.directed_by],
         "synopsis": _truncate(work.synopsis, SYNOPSIS_LIMIT),
         "number_of_seasons": work.number_of_seasons,
         "franchises": [
@@ -134,6 +143,8 @@ def work_details(work: WorkDetails, *, full: bool = False) -> dict[str, Any]:
         "alternative_titles": list(work.alternative_titles),
         "screenwriters": list(work.screenwriters),
         "producers": list(work.producers),
+        "written_by": [_person_ref(c) for c in work.written_by],
+        "produced_by": [_person_ref(c) for c in work.produced_by],
         "cast": [
             compact({"name": m.name, "role": m.role, "person_id": m.person_id})
             for m in work.cast
