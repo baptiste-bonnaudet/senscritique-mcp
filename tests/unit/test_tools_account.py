@@ -284,9 +284,7 @@ async def test_set_status_false_mark_done_surfaces_as_a_tool_error(
     fake.done_result = False
 
     with pytest.raises(ToolError, match="reported no change"):
-        await call_tool(
-            server, "senscritique_set_status", work=1, status="finished"
-        )
+        await call_tool(server, "senscritique_set_status", work=1, status="finished")
 
 
 @pytest.mark.anyio

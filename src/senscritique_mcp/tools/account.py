@@ -72,9 +72,7 @@ def register(server: MCPServer[None]) -> None:
                 me.date_created.date().isoformat() if me.date_created else None
             )
             url = (
-                f"{_WEB_BASE_URL}/membre/{me.username}"
-                if me.username.strip()
-                else None
+                f"{_WEB_BASE_URL}/membre/{me.username}" if me.username.strip() else None
             )
             return compact(
                 {
@@ -180,8 +178,7 @@ def register(server: MCPServer[None]) -> None:
         # empty status must not silently mark a work finished.
         if not status.strip():
             raise ToolFailure(
-                f"status is required; expected one of: "
-                f"{', '.join(_WRITABLE_STATUSES)}."
+                f"status is required; expected one of: {', '.join(_WRITABLE_STATUSES)}."
             )
         resolved = resolve_status(status)
         label = status_label(resolved)
