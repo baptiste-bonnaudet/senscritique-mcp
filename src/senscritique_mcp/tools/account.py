@@ -1,18 +1,4 @@
-"""The account this server writes as, and the five things it can change.
-
-This is the only tool module that uses the authenticated client to change
-anything on SensCritique. Every write here acts on the account configured in
-the environment (``SENSCRITIQUE_TOKEN``, or ``SENSCRITIQUE_EMAIL`` and
-``SENSCRITIQUE_PASSWORD``), never on the Default User configured for reads.
-Five things can change: a work's rating, whether it is finished, wishlisted,
-in progress or recommended, the date it was finished, and whether a person is
-liked.
-
-``senscritique_account`` registers whenever credentials are configured, since
-it is a read. The four write tools below register only when
-``SENSCRITIQUE_ENABLE_WRITES`` is also set: an agent cannot call what the
-server never registered.
-"""
+"""Write tools act on the configured account, never the Default User."""
 
 from __future__ import annotations
 
