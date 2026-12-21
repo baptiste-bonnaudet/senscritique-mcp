@@ -14,6 +14,7 @@ made without touching the network.
 from __future__ import annotations
 
 import datetime
+import inspect
 import json
 from collections.abc import AsyncIterator, Iterable
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from senscritique import (
+    AuthenticatedSensCritique,
     AuthenticatedUser,
     CastMember,
     CollectionAction,
@@ -125,6 +127,10 @@ class FakeClient:
         self.products_by_day_items: list[WorkSummary] = []
 
     def _record(self, name: str, *args: Any, **kwargs: Any) -> None:
+        # Binding against the real signature makes a renamed or removed
+        # library parameter fail the test instead of passing silently.
+        real = getattr(AuthenticatedSensCritique, name)
+        inspect.signature(real).bind(None, *args, **kwargs)
         self.calls.append(RecordedCall(name, args, kwargs))
 
     def calls_named(self, name: str) -> list[RecordedCall]:
