@@ -58,6 +58,8 @@ def get_client() -> SensCritique:
     since a token carries no password to log in with; an email and password
     pair logs in lazily, the first time :func:`authenticated_client` is
     called, so a read-only tool never pays for a login it does not need.
+    When both are configured the pair wins, because the library can only
+    re-login after an expired session if it was given the password.
     """
     global _client
     if _client is None:
@@ -67,7 +69,7 @@ def get_client() -> SensCritique:
             token = session_token()
             session = (
                 Session(token=token, user_id=0, username="")
-                if token is not None
+                if token is not None and credentials() is None
                 else None
             )
             _client = AuthenticatedSensCritique(session=session, rate_limit=limit)
@@ -106,9 +108,8 @@ async def authenticated_client() -> AuthenticatedSensCritique:
     async with _login_lock:
         if client.session is not None:  # another call won the race
             return client
-        # A token, if one is configured, was already attached to the session
-        # in get_client(); reaching here means the only credential left is an
-        # email and password pair.
+        # A token alone was attached in get_client(); reaching here means an
+        # email and password pair is configured.
         pair = credentials()
         assert pair is not None  # auth_configured() checked token or this pair
         email, password = pair

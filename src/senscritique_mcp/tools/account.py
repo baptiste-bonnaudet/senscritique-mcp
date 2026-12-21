@@ -21,6 +21,7 @@ from typing import Annotated, Any, Final
 
 from mcp.server.mcpserver import MCPServer
 from pydantic import Field
+from senscritique import AuthenticatedSensCritique
 
 from ..cache import CACHE
 from ..client import authenticated_client, authenticated_username
@@ -127,16 +128,18 @@ def register(server: MCPServer[None]) -> None:
             raise ToolFailure(
                 f"rating must be 1..10, got {rating}; pass null to remove the rating"
             )
-        client = await authenticated_client()
+        client, username = await _writer()
         if rating is None:
             await client.unrate(work)
             return await _confirm(
+                username=username,
                 work=work,
                 change="rating removed",
                 note="removing a rating does not unmark the work as finished.",
             )
         await client.rate(work, rating)
         return await _confirm(
+            username=username,
             work=work,
             change=f"rated {rating}",
             note=(
@@ -194,7 +197,7 @@ def register(server: MCPServer[None]) -> None:
                 f"{', '.join(_WRITABLE_STATUSES)}."
             )
 
-        client = await authenticated_client()
+        client, username = await _writer()
         if label == "finished":
             done = await (client.mark_done(work) if value else client.unmark_done(work))
             if not done:
@@ -213,7 +216,7 @@ def register(server: MCPServer[None]) -> None:
             await (client.recommend(work) if value else client.unrecommend(work))
             change = "recommended" if value else "un-recommended"
 
-        return await _confirm(work=work, change=change)
+        return await _confirm(username=username, work=work, change=change)
 
     @server.tool(
         name="senscritique_set_finished_date",
@@ -242,9 +245,10 @@ def register(server: MCPServer[None]) -> None:
             parsed = datetime.date.fromisoformat(date)
         except ValueError as exc:
             raise ToolFailure(f"date must be YYYY-MM-DD, got {date!r}") from exc
-        client = await authenticated_client()
+        client, username = await _writer()
         await client.set_date_done(work, parsed)
         return await _confirm(
+            username=username,
             work=work,
             change=f"finished date set to {parsed.isoformat()}",
             note=(
@@ -280,18 +284,29 @@ def register(server: MCPServer[None]) -> None:
             bool, Field(description="True likes the person, False removes the like.")
         ] = True,
     ) -> dict[str, Any]:
-        client = await authenticated_client()
+        client, username = await _writer()
         if value:
             await client.like_person(person)
             change = "liked"
         else:
             await client.unlike_person(person)
             change = "unliked"
-        return await _confirm(person=person, change=change)
+        return await _confirm(username=username, person=person, change=change)
+
+
+async def _writer() -> tuple[AuthenticatedSensCritique, str]:
+    """The live client and the account's username, resolved before any write.
+
+    Resolving the username may cost a ``me()`` call on the token path, and it
+    must not fail after the write landed: a retry would repeat the change.
+    """
+    client = await authenticated_client()
+    return client, await authenticated_username()
 
 
 async def _confirm(
     *,
+    username: str,
     change: str,
     work: int | str | None = None,
     person: int | str | None = None,
@@ -303,7 +318,6 @@ async def _confirm(
     server caches: the Taste Profile is built from ratings, not from likes, and
     dropping it would cost the next caller a minute of re-crawling for nothing.
     """
-    username = await authenticated_username()
     if work is not None:
         CACHE.invalidate_user(username)
     payload: dict[str, Any] = {"ok": True, "account": username}

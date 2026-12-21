@@ -7,9 +7,8 @@ since it makes "my collection" need no argument.
 Credentials are optional too. Configuring them (a token, or an email and
 password) unlocks the authenticated reads; adding
 ``SENSCRITIQUE_ENABLE_WRITES`` on top of that arms the write tools as well.
-When both a token and an email/password pair are set, the token wins: it is
-the narrower credential, good for one session rather than the account's
-password.
+When both a token and an email/password pair are set, the pair wins: only a
+password lets the library log in again once a session expires.
 """
 
 from __future__ import annotations

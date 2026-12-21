@@ -472,3 +472,22 @@ async def test_a_blank_status_is_refused_rather_than_defaulted(
         await call_tool(server, "senscritique_set_status", work=1, status="  ")
 
     assert fake.calls_named("mark_done") == []
+
+
+@pytest.mark.anyio
+async def test_a_failing_username_lookup_happens_before_the_write(
+    monkeypatch: pytest.MonkeyPatch, fake: FakeAuthClient
+) -> None:
+    """A write that landed and then errored would be retried by the agent."""
+    _arm(monkeypatch)
+
+    async def _boom() -> str:
+        raise RuntimeError("me() failed")
+
+    monkeypatch.setattr("senscritique_mcp.tools.account.authenticated_username", _boom)
+    server = build_server()
+
+    with pytest.raises(ToolError):
+        await call_tool(server, "senscritique_rate", work=1, rating=8)
+
+    assert fake.calls_named("rate") == []
