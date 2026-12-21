@@ -1,20 +1,4 @@
-"""The boundary with the ``senscritique`` library.
-
-One client for the life of the process: the library holds the rate-limit token
-bucket, so a fresh client per tool call would let concurrent calls outrun the
-one-request-per-2.5s budget.
-
-That client binds to the event loop that builds it, which is exactly right for
-a server that runs one loop until it exits. Anything driving several loops in
-one process (a test suite, mostly) has to call :func:`close_client` between
-them.
-
-The same process client carries the session once credentials are configured:
-:func:`get_client` returns an :class:`AuthenticatedSensCritique` instead of a
-plain :class:`SensCritique` whenever :func:`~.config.auth_configured` is true.
-It subclasses the read-only client, so every existing read keeps working
-whether or not credentials were ever set.
-"""
+"""The one process-wide ``senscritique`` client; it owns the rate-limit bucket."""
 
 from __future__ import annotations
 
@@ -39,6 +23,7 @@ from .logger import build_logger
 
 logger = build_logger(__name__)
 
+# The client binds to the loop that built it: call close_client() between loops.
 _client: SensCritique | None = None
 
 # Guards the one login an authenticated_client() call may have to perform, so
@@ -66,6 +51,7 @@ def get_client() -> SensCritique:
         interval = rate_limit_interval()
         limit = RateLimit(min_interval=interval) if interval is not None else None
         if auth_configured():
+            # The password pair wins over a token: only a password can re-login.
             token = session_token()
             session = (
                 Session(token=token, user_id=0, username="")
