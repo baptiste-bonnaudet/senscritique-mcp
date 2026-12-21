@@ -417,11 +417,11 @@ class FakeAuthClient(FakeClient):
 
     # -- writes: people -----------------------------------------------------
 
-    async def like_person(self, *args: Any, **kwargs: Any) -> None:
-        self._record("like_person", *args, **kwargs)
+    async def like_contact(self, *args: Any, **kwargs: Any) -> None:
+        self._record("like_contact", *args, **kwargs)
 
-    async def unlike_person(self, *args: Any, **kwargs: Any) -> None:
-        self._record("unlike_person", *args, **kwargs)
+    async def unlike_contact(self, *args: Any, **kwargs: Any) -> None:
+        self._record("unlike_contact", *args, **kwargs)
 
 
 def install_fake_auth_client(
