@@ -20,7 +20,7 @@ typecheck: ## Run mypy
 	uv run mypy
 
 test: ## Run the unit test suite
-	uv run pytest tests/unit
+	uv run pytest tests/unit --cov-fail-under=90
 
 test-integration: ## Run the live integration tests (hits SensCritique)
 	uv run pytest tests/integration -m integration --no-cov

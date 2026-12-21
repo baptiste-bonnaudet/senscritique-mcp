@@ -1,19 +1,4 @@
-"""Building a Taste Profile out of the works a user rated highest and lowest.
-
-Genres and people both come from ``work_details``, one request per sampled
-work, so the two halves cost a single pass. The middle of someone's ratings
-says little, so the sample is the two ends: what they loved, and what they did
-not.
-
-A whole profile is a few minutes of rate-limited fetching, which outlasts the
-patience of some MCP clients. The build is therefore resumable: each batch
-enriches a slice of the sample, keeps what it learned in memory, and returns
-the aggregate over everything enriched so far. A caller loops until ``done``,
-and a lost batch costs one batch.
-
-Nothing is written to disk here. The profile is handed back and the agent owns
-the file (see ``docs/adr/0002-the-agent-owns-the-taste-profile.md``).
-"""
+"""Taste Profile built in resumable batches; the agent owns the file (ADR 0002)."""
 
 from __future__ import annotations
 
