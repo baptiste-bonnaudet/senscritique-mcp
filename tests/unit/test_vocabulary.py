@@ -151,3 +151,16 @@ def test_forbidden_synonyms_fold_to_finished(synonym: str) -> None:
     resolved = resolve_status(synonym)
     assert resolved == CollectionAction.DONE
     assert status_label(resolved) == "finished"
+
+
+@pytest.mark.parametrize(
+    ("alias", "member"),
+    [
+        ("game", Universe.GAME),
+        ("comic", Universe.COMIC_BOOK),
+        ("album", Universe.MUSIC_ALBUM),
+        ("track", Universe.MUSIC_TRACK),
+    ],
+)
+def test_resolve_universe_maps_the_new_universes(alias: str, member: Universe) -> None:
+    assert resolve_universe(alias) is member
