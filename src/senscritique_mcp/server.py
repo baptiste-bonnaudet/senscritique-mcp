@@ -18,12 +18,12 @@ from .tools import register_tools
 logger = build_logger(__name__)
 
 INSTRUCTIONS = """\
-SensCritique (senscritique.com) is a French catalogue of films, TV shows,
-books, games, comics and music where users rate and review what they finish. This server is read-only
-by default. Configuring credentials (SENSCRITIQUE_EMAIL/PASSWORD or
-SENSCRITIQUE_TOKEN) unlocks personalized reads, such as versus and
-my_list_items. Also setting SENSCRITIQUE_ENABLE_WRITES registers write tools,
-which act on that authenticated account, not on the server's Default User.
+SensCritique (senscritique.com) is a French catalogue of films, TV shows, books,
+games, comics and music where users rate and review what they finish. This server
+is read-only by default. Configuring credentials (SENSCRITIQUE_EMAIL/PASSWORD or
+SENSCRITIQUE_TOKEN) unlocks personalized reads, such as versus and my_list_items.
+Also setting SENSCRITIQUE_ENABLE_WRITES registers write tools, which act on that
+authenticated account, not on the server's Default User.
 
 Vocabulary this server speaks:
 - universe: movie, tv-show, book, game, comic, album, track (one universe per call).
