@@ -1,4 +1,4 @@
-"""Write tools act on the configured account, never the Default User."""
+"""Account tools (senscritique_account and the writes) act on the configured account."""
 
 from __future__ import annotations
 
