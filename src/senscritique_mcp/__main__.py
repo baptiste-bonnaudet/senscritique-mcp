@@ -1,16 +1,17 @@
 """Application entry point.
 
-Run with ``python -m senscritique_mcp`` or the installed ``senscritique_mcp`` script.
+Run with ``python -m senscritique_mcp`` or the installed ``senscritique-mcp``
+script. It speaks MCP over stdio, so an MCP client (Claude Desktop, Claude
+Code) launches it rather than a human.
 """
 
 from __future__ import annotations
 
-from .logger import build_logger
+from .server import run
 
 
 def main() -> int:
-    logger = build_logger(__package__ or "senscritique_mcp")
-    logger.info("senscritique_mcp started")
+    run("stdio")
     return 0
 
 
