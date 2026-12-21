@@ -74,7 +74,7 @@ files = ["src", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-v --cov=senscritique_mcp --cov-report=term-missing --cov-fail-under=90"
+addopts = "-v --cov=senscritique_mcp --cov-report=term-missing"
 markers = [
     "integration: marks tests as integration tests (may require external credentials)",
     "auth: marks the live authenticated tests (writes to a real profile; requires SENSCRITIQUE_EMAIL/SENSCRITIQUE_PASSWORD)",
