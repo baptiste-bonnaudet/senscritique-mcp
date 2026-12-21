@@ -97,7 +97,7 @@ senscritique.com link, never a full API dump.
 | `senscritique_set_finished_date` | Sets the date a finished work was completed. SensCritique reads the date in Europe/Paris time. Appears only once writes are armed. |
 | `senscritique_like_person` | Likes or unlikes a person: a director, actor, studio or label. Appears only once writes are armed. |
 
-Universes are `movie`, `tv-show` and `book`. Collection statuses are
+Universes are `movie`, `tv-show`, `book`, `game`, `comic`, `album` and `track`. Collection statuses are
 `finished`, `wishlist`, `in-progress`, `recommended`, `rated`, `to-buy` and
 `recent`, mapped onto the API's own names internally. `senscritique_set_status`
 only sets the four writable ones; `rated` has its own tool, `senscritique_rate`,

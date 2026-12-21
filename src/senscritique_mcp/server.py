@@ -26,7 +26,7 @@ my_list_items. Also setting SENSCRITIQUE_ENABLE_WRITES registers write tools,
 which act on that authenticated account, not on the server's Default User.
 
 Vocabulary this server speaks:
-- universe: movie, tv-show, book (one universe per call).
+- universe: movie, tv-show, book, game, comic, album, track (one universe per call).
 - collection status: finished, wishlist, in-progress, recommended, rated,
   to-buy, recent.
 - site_rating is SensCritique's own average out of 10; user_rating is what one

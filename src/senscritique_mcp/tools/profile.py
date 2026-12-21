@@ -46,7 +46,10 @@ def register(server: MCPServer[None]) -> None:
             ),
         ] = None,
         universe: Annotated[
-            str, Field(description="One of movie, tv-show or book.")
+            str,
+            Field(
+                description="One of movie, tv-show, book, game, comic, album or track."
+            ),
         ] = "movie",
         cursor: Annotated[
             int,
