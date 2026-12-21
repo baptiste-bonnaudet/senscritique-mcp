@@ -12,6 +12,7 @@ keywords = ["mcp", "senscritique", "movies", "tv", "books"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
     # 2.0 is where the server API lives at mcp.server.mcpserver.
@@ -28,7 +29,7 @@ Repository = "https://github.com/"
 senscritique-mcp = "senscritique_mcp.__main__:main"
 
 [tool.uv.sources]
-senscritique = { path = "../senscritique-python-library", editable = true }
+senscritique = { git = "https://github.com/baptiste-bonnaudet/senscritique-python-library", rev = "4689534e1d9715d37abc8c90c050c6e85c00751b" }
 
 [build-system]
 requires = ["hatchling"]

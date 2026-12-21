@@ -3,7 +3,7 @@
 Project context for coding agents working in this repository.
 
 An MCP server that exposes the
-[`senscritique`](../senscritique-python-library) library to AI agents over
+[`senscritique`](https://github.com/baptiste-bonnaudet/senscritique-python-library) library to AI agents over
 stdio: read-only by default, with optional credentialed reads and opt-in
 writes. Eleven `senscritique_`-prefixed tools, eight prompts, one dispatcher
 escape hatch, with no configuration at all. Credentials add a twelfth tool;
@@ -52,7 +52,7 @@ arming writes adds four more, for sixteen tools plus the escape hatch
 
 ## Stack
 
-- Python 3.13, managed with [uv](https://docs.astral.sh/uv/).
+- Python 3.13 and 3.14 (CI runs both; the image and `.python-version` use 3.14), managed with [uv](https://docs.astral.sh/uv/).
 - `src/` layout: package code lives in `src/senscritique_mcp`, unit tests in
   `tests/unit`.
 - Linting and formatting with [ruff](https://docs.astral.sh/ruff/), strict
@@ -78,6 +78,12 @@ make release version=0.2.0   # bump version, tag, push
 ```
 
 Run `make check` before committing.
+
+## Dependencies
+
+The `senscritique` library is a git source pinned to a revision in
+`pyproject.toml` (`[tool.uv.sources]`). To take library changes, bump `rev`,
+then `uv lock`.
 
 ## Releasing
 

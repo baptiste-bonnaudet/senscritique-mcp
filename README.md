@@ -1,7 +1,7 @@
 # senscritique-mcp
 
 An MCP server that puts [SensCritique](https://www.senscritique.com) in front of
-an AI agent. It wraps the [`senscritique`](../senscritique-python-library)
+an AI agent. It wraps the [`senscritique`](https://github.com/baptiste-bonnaudet/senscritique-python-library)
 Python library and exposes a curated, agent-shaped surface: eleven tools, eight
 prompts, and one escape hatch for everything else. Credentials add a twelfth
 tool; arming writes adds four more on top of that, for sixteen tools plus the
@@ -24,7 +24,7 @@ decisions worth an explanation live in [docs/adr/](docs/adr/).
 
 ## Install
 
-Requires Python 3.13 and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Requires Python 3.13 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 From a checkout:
 
@@ -32,10 +32,13 @@ From a checkout:
 uv sync
 ```
 
-The library comes from `../senscritique-python-library` as an editable path
-dependency, so library changes are picked up without a release. Neither package
-is on PyPI yet, so `uvx senscritique-mcp` does not work; publishing the library
-is the blocker.
+The library is pinned to a git revision of
+[senscritique-python-library](https://github.com/baptiste-bonnaudet/senscritique-python-library)
+in `pyproject.toml`, so a checkout installs it with no sibling clone. Neither
+package is on PyPI yet, so `uvx senscritique-mcp` does not work; publishing the
+library is the blocker. To work against a local library checkout, run
+`uv sync` after pointing the `senscritique` source in `pyproject.toml` at its
+path.
 
 ### Claude Desktop
 

@@ -11,12 +11,9 @@ plus `uv sync`.
 
 ## Docker
 
-`make docker` runs `uv sync --locked`, and the lockfile resolves `senscritique`
-to `../senscritique-python-library`, outside the build context, so the image
-cannot build until the library is on PyPI. Same constraint as the sibling CLI,
-and the Dockerfile is left honest rather than diverged from the lockfile. A
-stdio MCP server in a container is of limited use anyway: the client has to
-launch the process and own its stdin and stdout.
+`make docker` builds the image, and the builder stage installs git to fetch the
+library at its pinned revision. A stdio MCP server in a container is of limited
+use anyway: the client has to launch the process and own its stdin and stdout.
 
 ## Genre census over a whole collection
 
