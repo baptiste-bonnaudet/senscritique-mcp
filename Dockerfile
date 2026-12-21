@@ -33,7 +33,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # ---- runtime ----------------------------------------------------------------
 FROM python:3.14-slim AS runtime
 
-LABEL maintainer="baptiste.bonnaudet@gmail.com"
+LABEL maintainer="baptiste.bonnaudet"
 
 RUN useradd --create-home --uid 1001 app
 
