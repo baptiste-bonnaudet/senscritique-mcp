@@ -52,7 +52,8 @@ arming writes adds four more, for sixteen tools plus the escape hatch
 
 ## Stack
 
-- Python 3.13 and 3.14 (CI runs both; the image and `.python-version` use 3.14), managed with [uv](https://docs.astral.sh/uv/).
+- Python 3.13 and 3.14 (CI runs both; the image and `.python-version` use
+  3.14), managed with [uv](https://docs.astral.sh/uv/).
 - `src/` layout: package code lives in `src/senscritique_mcp`, unit tests in
   `tests/unit`.
 - Linting and formatting with [ruff](https://docs.astral.sh/ruff/), strict
@@ -68,14 +69,10 @@ make typecheck   # mypy
 make test        # pytest (unit)
 make check       # lint + typecheck + test
 make run         # run the app
-```
-
-```bash
 make docker      # build the Docker image
-```
-```bash
 make release version=0.2.0   # bump version, tag, push
 ```
+
 
 Run `make check` before committing.
 
@@ -89,5 +86,7 @@ then `uv lock`.
 
 `make release version=X.Y.Z` bumps `pyproject.toml`, refreshes `uv.lock`,
 commits, tags, and pushes. The tag push runs
-`.github/workflows/release.yml`, which builds the package and publishes it to
-PyPI via trusted publishing.
+`.github/workflows/release.yml`, which builds the package and attaches it to a
+GitHub release. It does not publish to PyPI: the library's PyPI name belongs to
+an unrelated project, so a wheel published now would resolve `senscritique` to
+it (see ROADMAP.md, Publishing).

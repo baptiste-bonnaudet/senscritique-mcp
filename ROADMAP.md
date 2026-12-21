@@ -7,7 +7,11 @@ settled live in [CONTEXT.md](CONTEXT.md) and [docs/adr/](docs/adr/).
 
 Neither `senscritique` nor this server is on PyPI. Until the library is
 published, `uvx senscritique-mcp` cannot work and an install means a checkout
-plus `uv sync`.
+plus `uv sync`. The PyPI name `senscritique` belongs to an unrelated project
+(SensCritique Takeout), so the library has to be renamed before anything
+here is published; otherwise a published wheel would resolve its dependency to
+that package and send credentials to it. The release workflow therefore builds
+and creates a GitHub release but does not publish to PyPI.
 
 ## Docker
 
@@ -73,7 +77,7 @@ TTL, but a genuine cursor would need offset support in the library.
 
 ## Auth-gated operations
 
-Credentials make two of these real. The discovery roulette's wish and
+Credentials make some formerly meaningless operations real. The discovery roulette's wish and
 recommendation slots populate once the server is authenticated (the wishlist
 slot additionally needs a non-empty wishlist), and `senscritique_roulette`
 gained a `hide_finished` argument that also needs a session.
@@ -99,7 +103,7 @@ library does not wrap. None of those has a consumer that needs them yet; they
 stay unimplemented until one does, the same reasoning as the library's own ADR
 on the subject.
 
-Two loose ends worth knowing about:
+Two loose ends:
 
 - The collection `keywords` filter is search-index backed and returns nothing
   on a freshly created account, so it is a bad way to check that a write

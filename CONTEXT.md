@@ -1,7 +1,7 @@
 # SensCritique MCP
 
 The MCP server front-end to SensCritique. It exposes a curated, agent-shaped
-tool surface over the read-only `senscritique` library so that AI agents can
+tool surface over the `senscritique` library so that AI agents can
 research works, read tastes, and recommend. It speaks the agent's vocabulary
 at the boundary and the library's underneath.
 
@@ -21,7 +21,7 @@ _Avoid_: Type, category, medium, kind
 
 **User**:
 Someone with a SensCritique account, identified by a username.
-_Avoid_: Member, profile, account
+_Avoid_: Member, profile (except in the `senscritique_user_profile` tool name)
 
 **Collection**:
 The set of works a user has marked, with the rating and status they gave each
@@ -107,6 +107,11 @@ _Avoid_: Discovery, shuffle, random
 The computed relationship between two users' collections in one universe:
 shared works, rating disagreements, and one-sided loves.
 _Avoid_: Overlap, duel, match
+
+**Versus**:
+SensCritique's own head-to-head between the Account and another user, reached
+through `senscritique_call`. It needs credentials, unlike a Taste Comparison,
+which this server computes itself from two public collections.
 
 **Account**:
 The authenticated identity the server writes as: the credentials configured in

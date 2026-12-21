@@ -24,7 +24,7 @@ decisions worth an explanation live in [docs/adr/](docs/adr/).
 
 ## Install
 
-Requires Python 3.13 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Requires Python 3.13 or later, git (uv fetches the library from GitHub) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 From a checkout:
 
@@ -35,8 +35,9 @@ uv sync
 The library is pinned to a git revision of
 [senscritique-python-library](https://github.com/baptiste-bonnaudet/senscritique-python-library)
 in `pyproject.toml`, so a checkout installs it with no sibling clone. Neither
-package is on PyPI yet, so `uvx senscritique-mcp` does not work; publishing the
-library is the blocker. To work against a local library checkout, run
+package is on PyPI yet, so `uvx senscritique-mcp` does not work. The name
+`senscritique` on PyPI belongs to an unrelated project, so publishing the
+library needs a new name first. To work against a local library checkout, run
 `uv sync` after pointing the `senscritique` source in `pyproject.toml` at its
 path.
 
@@ -140,19 +141,16 @@ Seek and avoid are separate lists rather than one ranking, because dislikes
 reach 1 while loves stop at 10: sorted together, the people you want to follow
 end up underneath the people you do not.
 
-Three things follow from how it is built:
-
-- **It is resumable.** Each call enriches a batch of about twenty works, near
-  fifty seconds, and returns the whole profile as it stands plus a cursor. Loop
-  until `done`. A client that gives up mid-build costs you one batch.
-- **You own the file.** The server hands the profile back and stores nothing
-  (see [ADR 0002](docs/adr/0002-the-agent-owns-the-taste-profile.md)). The
-  `build-taste-profile` prompt saves it to
-  `~/.senscritique/taste/<username>.<universe>.json`, which is a plain JSON file
-  you can read, edit and keep in version control.
-- **It knows when it is stale.** The file records the rating count it was built
-  from, so a later session spends one request comparing and rebuilds only when
-  you have actually been rating things.
+Each call enriches a batch of about twenty works, near fifty seconds, and
+returns the whole profile as it stands plus a cursor, so you loop until `done`
+and a client that gives up mid-build costs you one batch. The server hands the
+profile back and stores nothing (see
+[ADR 0002](docs/adr/0002-the-agent-owns-the-taste-profile.md)): the
+`build-taste-profile` prompt saves it to
+`~/.senscritique/taste/<username>.<universe>.json`, a plain JSON file you can
+read, edit and keep in version control. The file records the rating count it
+was built from, so a later session spends one request comparing and rebuilds
+only when you have actually been rating things.
 
 Then `senscritique_discoveries` walks from the people in the profile to
 everything they worked on that you have neither rated nor wishlisted, which is
@@ -172,7 +170,7 @@ all. See [.env.example](.env.example).
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`. |
 | `SENSCRITIQUE_EMAIL` | none | Together with `SENSCRITIQUE_PASSWORD`, logs the server in as this account. Needed for the auth-gated reads and, once armed, the writes. |
 | `SENSCRITIQUE_PASSWORD` | none | The password for `SENSCRITIQUE_EMAIL`. Kept in memory only: never logged, never written to disk. |
-| `SENSCRITIQUE_TOKEN` | none | A pre-obtained session token, for installs that would rather not put a password in a client config file. Wins over `SENSCRITIQUE_EMAIL`/`SENSCRITIQUE_PASSWORD` when both are set, since it is the narrower credential. |
+| `SENSCRITIQUE_TOKEN` | none | A pre-obtained session token, for installs that would rather not put a password in a client config file. Ignored when `SENSCRITIQUE_EMAIL` and `SENSCRITIQUE_PASSWORD` are also set, since only a password lets the server log in again once a session expires. |
 | `SENSCRITIQUE_ENABLE_WRITES` | `false` | Registers the write tools on top of the auth-gated reads. Needs credentials too: set without them, the server logs a warning and registers nothing. |
 
 ## Writes
@@ -193,7 +191,7 @@ or recommended status, the date it was finished, and whether a person is
 liked. Nothing else, no reviews, no shouts, no lists, no follows. See
 [ROADMAP.md](ROADMAP.md) for the full list of what stays out and why.
 
-Two quirks worth knowing before you rate something:
+Two quirks:
 
 - Rating a work also marks it finished. Clearing the rating does not unmark
   it; that needs `senscritique_set_status(work, "finished", value=False)`.
