@@ -23,6 +23,7 @@ from .logger import build_logger
 
 logger = build_logger(__name__)
 
+# The client binds to the loop that built it: call close_client() between loops.
 _client: SensCritique | None = None
 
 # Guards the one login an authenticated_client() call may have to perform, so
@@ -50,6 +51,7 @@ def get_client() -> SensCritique:
         interval = rate_limit_interval()
         limit = RateLimit(min_interval=interval) if interval is not None else None
         if auth_configured():
+            # The password pair wins over a token: only a password can re-login.
             token = session_token()
             session = (
                 Session(token=token, user_id=0, username="")
