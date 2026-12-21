@@ -340,7 +340,7 @@ def register(server: MCPServer[None]) -> None:
                 "candidates are actually available to watch now.\n\n"
                 f"{_RATE_LIMIT_NOTE} {_LINK_NOTE}\n\n"
                 "End with 3 to 5 candidates, each one line (title, year, "
-                "link, who's watched it already and why the other should "
+                "link, who has already finished it and why the other should "
                 "join them), then one clear top pick for tonight with two "
                 "or three sentences on why it should land for both of "
                 "them."
