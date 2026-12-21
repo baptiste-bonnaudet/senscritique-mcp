@@ -2,9 +2,8 @@
 
 Marked ``integration`` and ``auth``. Skipped entirely, at module level,
 whenever ``SENSCRITIQUE_EMAIL`` / ``SENSCRITIQUE_PASSWORD`` are not set in the
-environment (loaded either from the real environment or from a gitignored
-``.env`` at this repo's root, via ``tests/integration/conftest.py``; see
-``.env.example``). Never runs in default CI. Run manually with
+process environment. Credentials are never read from a file. Never runs in
+default CI. Run manually with
 ``make test-integration-auth``.
 
 This writes to a real SensCritique profile. Every write test undoes what it
@@ -14,7 +13,7 @@ that the read-only live suite (``test_live.py``) never touches.
 
 Testing through the tool surface, rather than the library client directly, is
 the point: the library already has its own live suite for that
-(``../senscritique-python-library/tests/integration/test_live_auth.py``). This
+(``tests/integration/test_live_auth.py`` in senscritique-python-library). This
 suite exists to catch a failure the unit tests cannot: a tool argument name
 that drifted from the library's, a serializer that assumed a field the API
 stopped sending, or a registration bug that leaves a write tool unreachable
@@ -40,7 +39,7 @@ _PASSWORD = os.environ.get("SENSCRITIQUE_PASSWORD")
 if not _EMAIL or not _PASSWORD:
     pytest.skip(
         "SENSCRITIQUE_EMAIL / SENSCRITIQUE_PASSWORD not set: skipping the live "
-        "authenticated suite (it writes to a real profile). See .env.example.",
+        "authenticated suite (it writes to a real profile).",
         allow_module_level=True,
     )
 
@@ -60,9 +59,9 @@ pytestmark = [pytest.mark.integration, pytest.mark.auth, pytest.mark.anyio]
 # and undo repeatedly. Distinct from test_live.py's DUNE_ID on purpose.
 WORK_ID = 364792
 
-# Public account used for the versus() comparison (same one the library's live
-# suite uses, so it is known to have a populated collection).
-VERSUS_USERNAME = "bbo8"
+# Account compared against in the versus() test. It must differ from the
+# authenticated account, so override it when logging in as bbo8.
+VERSUS_USERNAME = os.environ.get("SENSCRITIQUE_TEST_VERSUS_USERNAME", "bbo8")
 
 RATING = 7
 # senscritique_set_finished_date interprets "YYYY-MM-DD" in Europe/Paris, not

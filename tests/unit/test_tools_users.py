@@ -175,7 +175,9 @@ async def test_collection_summary_computes_its_aggregates_exactly(
 ) -> None:
     fake.collection_items = _summary_items()
 
-    payload = await call_tool(server, "senscritique_collection_summary", username="bbo8")
+    payload = await call_tool(
+        server, "senscritique_collection_summary", username="bbo8"
+    )
 
     assert payload["works_counted"] == 5
     assert payload["complete"] is True
@@ -212,7 +214,9 @@ async def test_collection_summary_negative_harshness_reads_harsher_than_the_crow
         )
     ]
 
-    payload = await call_tool(server, "senscritique_collection_summary", username="bbo8")
+    payload = await call_tool(
+        server, "senscritique_collection_summary", username="bbo8"
+    )
 
     assert payload["harshness"] == -7.0
     assert "harsher than the crowd" in payload["harshness_reading"]
@@ -226,7 +230,9 @@ async def test_collection_summary_truncated_walk_sets_the_note(
     monkeypatch.setattr("senscritique_mcp.tools.users.max_collection_items", lambda: 3)
     fake.collection_items = [make_collection_item(make_work(i)) for i in range(10)]
 
-    payload = await call_tool(server, "senscritique_collection_summary", username="bbo8")
+    payload = await call_tool(
+        server, "senscritique_collection_summary", username="bbo8"
+    )
 
     assert payload["works_counted"] == 3
     assert payload["complete"] is False

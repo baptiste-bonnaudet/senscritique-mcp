@@ -174,7 +174,9 @@ async def test_loved_and_disliked_bounds_are_enforced_by_the_schema(
     with pytest.raises(ToolError):
         await call_tool(server, "senscritique_taste_profile", username="bbo8", loved=0)
     with pytest.raises(ToolError):
-        await call_tool(server, "senscritique_taste_profile", username="bbo8", loved=101)
+        await call_tool(
+            server, "senscritique_taste_profile", username="bbo8", loved=101
+        )
     with pytest.raises(ToolError):
         await call_tool(
             server, "senscritique_taste_profile", username="bbo8", disliked=-1
@@ -190,7 +192,9 @@ async def test_cursor_bound_is_enforced_by_the_schema(
     server: MCPServer[None], fake: FakeClient
 ) -> None:
     with pytest.raises(ToolError):
-        await call_tool(server, "senscritique_taste_profile", username="bbo8", cursor=-1)
+        await call_tool(
+            server, "senscritique_taste_profile", username="bbo8", cursor=-1
+        )
 
 
 # -- default user fallback -------------------------------------------------
