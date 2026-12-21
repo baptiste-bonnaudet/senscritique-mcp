@@ -488,7 +488,17 @@ async def test_a_blank_status_is_refused_rather_than_defaulted(
             {"work": 1, "date": "2024-03-15"},
             "set_date_done",
         ),
+        (
+            "senscritique_set_status",
+            {"work": 1, "status": "finished", "value": False},
+            "unmark_done",
+        ),
         ("senscritique_like_person", {"person": 1}, "like_person"),
+        (
+            "senscritique_like_person",
+            {"person": 1, "value": False},
+            "unlike_person",
+        ),
     ],
 )
 async def test_a_failing_username_lookup_happens_before_the_write(
@@ -507,7 +517,11 @@ async def test_a_failing_username_lookup_happens_before_the_write(
     monkeypatch.setattr("senscritique_mcp.tools.account.authenticated_username", _boom)
     server = build_server()
 
-    with pytest.raises(ToolError):
+    with pytest.raises(ToolError) as raised:
         await call_tool(server, tool, **arguments)
+
+    cause = raised.value.__cause__
+    assert isinstance(cause, RuntimeError)
+    assert "me() failed" in str(cause)
 
     assert fake.calls_named(library_call) == []
